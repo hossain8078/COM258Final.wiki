@@ -2,18 +2,18 @@
 
 ### Client
 
-- [ChatClient](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L438)
-- [ClientConsole](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L900)
-- [GUIConsole](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L959)
-- [AbstractClient](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L97)
+- [ChatClient](https://github.com/hossain8078/COM258Final/wiki/ChatClient)
+- [ClientConsole](https://github.com/hossain8078/COM258Final/wiki/ClientConsole)
+- [GUIConsole](https://github.com/hossain8078/COM258Final/wiki/GUIConsole)
+- [AbstractClient](https://github.com/hossain8078/COM258Final/wiki/AbstractClient)
 
 ### Server
 
-- [EchoServer](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L670)
-- [ConnectionToClient](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L332)
-- [AbstractServer](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L218)
+- [EchoServer](https://github.com/hossain8078/COM258Final/wiki/EchoServer)
+- [ConnectionToClient](https://github.com/hossain8078/COM258Final/wiki/ConnectionToClient)
+- [AbstractServer](https://github.com/hossain8078/COM258Final/wiki/AbstractServer)
 
 ### Shared types
 
-- [Envelope](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L60)
-- [ChatIF](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L89)
+- [Envelope](https://github.com/hossain8078/COM258Final/wiki/Envelope)
+- [ChatIF](https://github.com/hossain8078/COM258Final/wiki/ChatIF)
