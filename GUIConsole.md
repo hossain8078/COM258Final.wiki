@@ -1,51 +1,51 @@
 `class  |  extends JFrame  |  implements ChatIF`
 
-**What it is:** The Swing window client. It builds the window and reacts to clicks. All network work is done by ChatClient.
+**What it is:** The Swing window client. It looks like the Simple Chat GUI from the assignment, with the file transfer parts added under it. All network work is done by ChatClient.
 
-**Its job:** It is a ChatIF, so ChatClient calls its display, displayFileList, fileDownloaded and connectionChanged. It uses SwingWorker for slow work and SwingUtilities.invokeLater for updates that come from the network thread.
+**Its job:** It is a ChatIF, so ChatClient calls its display, displayUserList, displayFileList, fileDownloaded and connectionChanged. It uses SwingWorker for slow work and SwingUtilities.invokeLater for updates that come from the network thread.
 
-**Who uses it:** Run with `java GUIConsole` (main opens it with 127.0.0.1 and 5555).
+**Who uses it:** Run with `java GUIConsole` (main opens it with localhost and 5555).
 
 | Field | Meaning |
 | --- | --- |
-| `client` | The ChatClient (null until Connect). |
+| `client` | The ChatClient (null until Login). |
 | `selectedFile` | File chosen with Browse, waiting to be uploaded. |
-| `hostTxF, portTxF, userTxF` | Text fields for host, port and user name. |
-| `connectB, disconnectB, quitB` | Connection buttons. |
-| `messageList, messageTxF, sendB` | Chat area, message box, Send button. |
-| `browseB, uploadB, selectedFileLB, selectedSizeLB` | Upload part of the file panel. |
-| `fileListModel, fileList` | The list of server files (JList with a DefaultListModel). |
-| `refreshB, downloadB, openFolderB` | Download part of the file panel. |
-| `statusBar` | JLabel at the bottom. |
-| `timeFormat` | "HH:mm" for time stamps in the chat. |
+| `messageList` | The chat area at the top. |
+| `hostTxF, portTxF, userTxF, messageTxF` | Text boxes for Host, Port, User Id and Message. |
+| `selectedFileLB` | Shows the name of the selected file. |
+| `userListB, userCB, pmB, sendB` | User List button, user drop-down, PM and Send. |
+| `loginB, logoffB, quitB` | Login, Logoff and Quit. |
+| `browseB, uploadB` | Browse and Upload. |
+| `fileListB, fileCB, saveB` | File List button, Server Files drop-down, and Save (download). |
 
 ## Method index
 
 - [`public GUIConsole(String host, int port)`](#1-guiconsole)
-- [`private void addListeners()`](#2-addlisteners)
-- [`private void connectPressed()`](#3-connectpressed)
-- [`private void browse()`](#4-browse)
-- [`private void upload()`](#5-upload)
-- [`private void refreshFileList()`](#6-refreshfilelist)
-- [`private void download()`](#7-download)
-- [`private void openDownloadsFolder()`](#8-opendownloadsfolder)
-- [`private void quit()`](#9-quit)
-- [`public void send(String message)`](#10-send)
-- [`public void display(String message)`](#11-display)
-- [`public void displayFileList(final List<String> files)`](#12-displayfilelist)
-- [`public void fileDownloaded(String fileName, String savedPath)`](#13-filedownloaded)
-- [`public void connectionChanged(final boolean connected)`](#14-connectionchanged)
-- [`public void connectToServer(String host, int port, String userName) throws IOException`](#15-connecttoserver)
-- [`private boolean isConnected()`](#16-isconnected)
-- [`private void updateControls(boolean connected)`](#17-updatecontrols)
-- [`private void setStatus(String text)`](#18-setstatus)
-- [`public static void main(String[] args)`](#19-main)
+- [`private JLabel label(String text)`](#2-label)
+- [`private void addListeners()`](#3-addlisteners)
+- [`private void login()`](#4-login)
+- [`private void sendPrivateMessage()`](#5-sendprivatemessage)
+- [`private void browse()`](#6-browse)
+- [`private void upload()`](#7-upload)
+- [`private void refreshFileList()`](#8-refreshfilelist)
+- [`private void download()`](#9-download)
+- [`private void quit()`](#10-quit)
+- [`public void send(String message)`](#11-send)
+- [`public void display(String message)`](#12-display)
+- [`public void displayUserList(final List<String> users)`](#13-displayuserlist)
+- [`public void displayFileList(final List<String> files)`](#14-displayfilelist)
+- [`public void fileDownloaded(String fileName, String savedPath)`](#15-filedownloaded)
+- [`public void connectionChanged(final boolean connected)`](#16-connectionchanged)
+- [`public void connectToServer(String host, int port, String userName) throws IOException`](#17-connecttoserver)
+- [`private boolean isConnected()`](#18-isconnected)
+- [`private void updateControls(boolean connected)`](#19-updatecontrols)
+- [`public static void main(String[] args)`](#20-main)
 
 ## 1. GUIConsole()
 
 Constructor `public GUIConsole(String host, int port)`
 
-**What it does:** Builds the whole window. It does not connect yet.
+**What it does:** Builds the whole window in the same layout as the Simple Chat GUI from the assignment. It does not connect yet.
 
 ```java
 public GUIConsole(String host, int port) {
@@ -55,60 +55,51 @@ public GUIConsole(String host, int port) {
     portTxF.setText(String.valueOf(port));
 
     setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-    setSize(800, 500);
+    setSize(350, 600);
     setLocationRelativeTo(null);
-    setLayout(new BorderLayout(5, 5));
+    setLayout(new BorderLayout());
 
-    // Top: connection
-    JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-    top.add(new JLabel("Host:"));
-    top.add(hostTxF);
-    top.add(new JLabel("Port:"));
-    top.add(portTxF);
-    top.add(new JLabel("User Name:"));
-    top.add(userTxF);
-    top.add(connectB);
-    top.add(disconnectB);
-    top.add(quitB);
-
-    // Center: chat
+    // Top: the chat messages
     messageList.setEditable(false);
     messageList.setLineWrap(true);
     messageList.setWrapStyleWord(true);
-    JPanel messageRow = new JPanel(new BorderLayout(5, 5));
-    messageRow.add(new JLabel("Message:"), BorderLayout.WEST);
-    messageRow.add(messageTxF, BorderLayout.CENTER);
-    messageRow.add(sendB, BorderLayout.EAST);
-    JPanel chat = new JPanel(new BorderLayout(5, 5));
-    chat.add(new JScrollPane(messageList), BorderLayout.CENTER);
-    chat.add(messageRow, BorderLayout.SOUTH);
+    add(new JScrollPane(messageList), BorderLayout.CENTER);
 
-    // Right: file transfer
-    JPanel files = new JPanel(new GridLayout(5, 1, 5, 5));
-    files.add(new JLabel("File Transfer"));
-    files.add(selectedFileLB);
-    files.add(selectedSizeLB);
-    files.add(browseB);
-    files.add(uploadB);
-    fileList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    JPanel serverFiles = new JPanel(new BorderLayout(5, 5));
-    serverFiles.add(new JLabel("Files on the server:"), BorderLayout.NORTH);
-    serverFiles.add(new JScrollPane(fileList), BorderLayout.CENTER);
-    JPanel serverButtons = new JPanel(new GridLayout(3, 1, 5, 5));
-    serverButtons.add(refreshB);
-    serverButtons.add(downloadB);
-    serverButtons.add(openFolderB);
-    serverFiles.add(serverButtons, BorderLayout.SOUTH);
+    // Bottom: the same text boxes and buttons as the Simple Chat GUI
+    JPanel chatPanel = new JPanel(new GridLayout(0, 2, 5, 5));
+    chatPanel.add(label("Host:"));
+    chatPanel.add(hostTxF);
+    chatPanel.add(label("Port:"));
+    chatPanel.add(portTxF);
+    chatPanel.add(label("User Id:"));
+    chatPanel.add(userTxF);
+    chatPanel.add(label("Message:"));
+    chatPanel.add(messageTxF);
+    chatPanel.add(userListB);
+    chatPanel.add(userCB);
+    chatPanel.add(pmB);
+    chatPanel.add(sendB);
+    chatPanel.add(loginB);
+    chatPanel.add(logoffB);
+    chatPanel.add(browseB);
+    chatPanel.add(saveB);
+    chatPanel.add(quitB);
+    chatPanel.add(new JLabel());
 
-    JPanel right = new JPanel(new BorderLayout(5, 5));
-    right.add(files, BorderLayout.NORTH);
-    right.add(serverFiles, BorderLayout.CENTER);
-    right.setPreferredSize(new Dimension(220, 0));
+    // Under it: the new file transfer parts
+    JPanel filePanel = new JPanel(new GridLayout(0, 2, 5, 5));
+    filePanel.add(label("Selected File:"));
+    filePanel.add(selectedFileLB);
+    filePanel.add(uploadB);
+    filePanel.add(fileListB);
+    filePanel.add(label("Server Files:"));
+    filePanel.add(fileCB);
 
-    add(top, BorderLayout.NORTH);
-    add(chat, BorderLayout.CENTER);
-    add(right, BorderLayout.EAST);
-    add(statusBar, BorderLayout.SOUTH);
+    JPanel bottom = new JPanel(new BorderLayout(0, 5));
+    bottom.add(chatPanel, BorderLayout.NORTH);
+    bottom.add(new JSeparator(), BorderLayout.CENTER);
+    bottom.add(filePanel, BorderLayout.SOUTH);
+    add(bottom, BorderLayout.SOUTH);
 
     addListeners();
     updateControls(false);
@@ -118,16 +109,34 @@ public GUIConsole(String host, int port) {
 
 **How it works, step by step**
 
-1. super("Simple Chat GUI") sets the title. Put host and port in the text fields.
+1. super("Simple Chat GUI") sets the window title. Put the host and port in the text fields.
 2. DO_NOTHING_ON_CLOSE: the X button does not close by itself; our WindowListener calls quit() instead.
-3. Size 800 x 500, centered, BorderLayout.
-4. Top panel (FlowLayout): Host, Port, User Name, Connect, Disconnect, Quit.
-5. Center panel: the chat JTextArea (not editable, word wrap) in a JScrollPane, and under it "Message:", the text field and Send.
-6. Right panel: "File Transfer", the selected file name and size, Browse, Upload; then "Files on the server" JList with Refresh, Download, Open downloads folder.
-7. Add the panels NORTH, CENTER, EAST, and the status bar SOUTH.
+3. Size 350 x 600, centered, BorderLayout.
+4. CENTER: the chat JTextArea (not editable, word wrap) inside a JScrollPane.
+5. chatPanel is a GridLayout with 2 columns, the same rows as the picture: Host, Port, User Id, Message, then User List + user drop-down, PM + Send, Login + Logoff, Browse + Save, Quit.
+6. filePanel is another 2 column GridLayout for the new file parts: Selected File name, Upload + File List, Server Files drop-down.
+7. Both panels go in one bottom panel with a JSeparator between them, added SOUTH.
 8. addListeners(), updateControls(false), setVisible(true).
 
-## 2. addListeners()
+**Why it matters:** GridLayout makes every cell the same size, so the two columns line up like the Simple Chat GUI.
+
+## 2. label()
+
+private `private JLabel label(String text)`
+
+**What it does:** Makes a label that sits on the right side of its cell, next to its text box.
+
+```java
+private JLabel label(String text) {
+    return new JLabel(text, SwingConstants.RIGHT);
+}
+```
+
+**How it works, step by step**
+
+1. new JLabel(text, SwingConstants.RIGHT).
+
+## 3. addListeners()
 
 private `private void addListeners()`
 
@@ -135,8 +144,8 @@ private `private void addListeners()`
 
 ```java
 private void addListeners() {
-    connectB.addActionListener(e -> connectPressed());
-    disconnectB.addActionListener(e -> send("#logoff"));
+    loginB.addActionListener(e -> login());
+    logoffB.addActionListener(e -> send("#logoff"));
     quitB.addActionListener(e -> quit());
     addWindowListener(new WindowAdapter() {
         @Override
@@ -156,61 +165,51 @@ private void addListeners() {
     sendB.addActionListener(sendAction);
     messageTxF.addActionListener(sendAction);
 
+    userListB.addActionListener(e -> send("#who"));
+    pmB.addActionListener(e -> sendPrivateMessage());
     browseB.addActionListener(e -> browse());
     uploadB.addActionListener(e -> upload());
-    refreshB.addActionListener(e -> refreshFileList());
-    downloadB.addActionListener(e -> download());
-    openFolderB.addActionListener(e -> openDownloadsFolder());
-
-    // Double-click a file to download it
-    fileList.addMouseListener(new MouseAdapter() {
-        @Override
-        public void mouseClicked(MouseEvent e) {
-            if (e.getClickCount() == 2 && fileList.getSelectedValue() != null) {
-                download();
-            }
-        }
-    });
-    fileList.addListSelectionListener(e -> updateControls(isConnected()));
+    fileListB.addActionListener(e -> refreshFileList());
+    saveB.addActionListener(e -> download());
+    fileCB.addActionListener(e -> updateControls(isConnected()));
 }
 ```
 
 **How it works, step by step**
 
-1. Connect -> connectPressed(). Disconnect -> send("#logoff"). Quit -> quit().
+1. Login -> login(). Logoff -> send("#logoff"). Quit -> quit().
 2. Window closing -> quit().
-3. One ActionListener for Send: if the text is not empty, send(text) and clear the box. Used by the Send button AND by Enter in the text field.
-4. Browse -> browse(), Upload -> upload(), Refresh -> refreshFileList(), Download -> download(), Open folder -> openDownloadsFolder().
-5. Double-click on a file in the list -> download().
-6. Selecting a file in the list -> updateControls() (so Download turns on).
+3. One ActionListener for Send: if the text is not empty, send(text) and clear the box. Used by the Send button AND by Enter in the Message box.
+4. User List -> send("#who"). PM -> sendPrivateMessage().
+5. Browse -> browse(), Upload -> upload(), File List -> refreshFileList(), Save -> download().
+6. Choosing a file in Server Files -> updateControls() (so Save turns on).
 
 **Why it matters:** Uses lambdas (e -> method()) to keep it short.
 
-## 3. connectPressed()
+## 4. login()
 
-private `private void connectPressed()`
+private `private void login()`
 
-**What it does:** The Connect button.
+**What it does:** The Login button. Reads the host, port and User Id and connects.
 
 ```java
-private void connectPressed() {
+private void login() {
     final String host = hostTxF.getText().trim();
     final String userName = userTxF.getText().trim();
     final int port;
     try {
         port = Integer.parseInt(portTxF.getText().trim());
     } catch (NumberFormatException ex) {
-        setStatus("The port must be a number, for example 5555.");
+        display("The port must be a number, for example 5555.");
         return;
     }
     if (userName.isEmpty()) {
-        setStatus("Please enter a user name.");
-        userTxF.requestFocusInWindow();
+        display("Please enter a User Id.");
         return;
     }
 
-    connectB.setEnabled(false);
-    setStatus("Connecting to " + host + ":" + port + "...");
+    loginB.setEnabled(false);
+    display("Connecting to " + host + ":" + port + "...");
 
     // Opening a socket can take a moment, so do it off the Swing thread
     new SwingWorker<Void, Void>() {
@@ -224,10 +223,9 @@ private void connectPressed() {
         protected void done() {
             try {
                 get();
-                setStatus("Connected to " + host + ":" + port + " as " + userName + ".");
                 refreshFileList();
             } catch (Exception ex) {
-                setStatus("Could not connect to " + host + ":" + port + ". Is the server running?");
+                display("Could not connect to " + host + ":" + port + ". Is the server running?");
                 updateControls(false);
             }
         }
@@ -237,25 +235,56 @@ private void connectPressed() {
 
 **How it works, step by step**
 
-1. Read host, user, and port from the fields.
-2. If the port is not a number: status message and stop.
-3. If the user name is empty: status message, focus the field, stop.
-4. Disable Connect; status "Connecting...".
-5. Start a SwingWorker. doInBackground() (background thread) calls connectToServer(host, port, userName).
-6. done() (back on the Swing thread): get() throws if connecting failed. Success: status "Connected ..." and refreshFileList(). Failure: status "Could not connect ... Is the server running?" and updateControls(false).
+1. Read host, User Id and port. If the port is not a number, show a message and stop.
+2. If the User Id is empty, show a message and stop.
+3. Turn Login off and show "Connecting to ..." in the chat.
+4. SwingWorker: doInBackground() calls connectToServer() off the Swing thread, so the window does not freeze.
+5. done(): if it worked, ask for the file list. If it failed, show "Could not connect" and reset the buttons.
 
-**Why it matters:** SwingWorker so the window does not freeze while the socket opens.
+**Why it matters:** Opening a socket can take time; the SwingWorker keeps the GUI responsive.
 
-## 4. browse()
+## 5. sendPrivateMessage()
+
+private `private void sendPrivateMessage()`
+
+**What it does:** The PM button. Sends the Message box text only to the user chosen in the user drop-down.
+
+```java
+private void sendPrivateMessage() {
+    String user = (String) userCB.getSelectedItem();
+    String text = messageTxF.getText().trim();
+    if (user == null) {
+        display("Press User List first, then choose a user.");
+        return;
+    }
+    if (text.isEmpty()) {
+        display("Type a message, then press PM.");
+        return;
+    }
+    send("#pm " + user + " " + text);
+    display("To " + user + ": " + text);
+    messageTxF.setText("");
+}
+```
+
+**How it works, step by step**
+
+1. Get the chosen user and the message text.
+2. If no user is chosen, ask to press User List first. If the text is empty, ask for a message.
+3. send("#pm " + user + " " + text). ChatClient turns it into a "pm" Envelope.
+4. Show "To user: text" in our own chat and clear the box.
+
+**Why it matters:** Keeps the private message feature of the original chat.
+
+## 6. browse()
 
 private `private void browse()`
 
-**What it does:** The Browse button: choose a file.
+**What it does:** The Browse button (requirement 1).
 
 ```java
 private void browse() {
     JFileChooser chooser = new JFileChooser();
-    chooser.setDialogTitle("Choose a file to upload");
     if (selectedFile != null) {
         chooser.setCurrentDirectory(selectedFile.getParentFile());
     }
@@ -263,9 +292,6 @@ private void browse() {
         selectedFile = chooser.getSelectedFile();
         selectedFileLB.setText(selectedFile.getName());
         selectedFileLB.setToolTipText(selectedFile.getAbsolutePath());
-        selectedSizeLB.setText(EchoServer.formatSize(selectedFile.length())
-                + "  |  " + selectedFile.getParent());
-        setStatus("Selected " + selectedFile.getName() + ". Press Upload to send it to the server.");
         updateControls(isConnected());
     }
 }
@@ -273,17 +299,16 @@ private void browse() {
 
 **How it works, step by step**
 
-1. Make a JFileChooser with a title.
-2. If a file was chosen before, start in its folder.
-3. If the user clicks Open (APPROVE_OPTION): save it in selectedFile.
-4. Show the name (tooltip = full path), and size + folder using EchoServer.formatSize.
-5. Status "Selected ... Press Upload", then updateControls (Upload turns on).
+1. Make a JFileChooser. If we picked a file before, open in the same folder.
+2. showOpenDialog: if the user clicks Open, keep the file in selectedFile (stored locally by the client).
+3. Show the file name in the Selected File label, with the full path as a tooltip.
+4. updateControls() so Upload turns on.
 
-## 5. upload()
+## 7. upload()
 
 private `private void upload()`
 
-**What it does:** The Upload button: send the chosen file in the background.
+**What it does:** The Upload button (requirement 2). Sends the selected file to the server in the background.
 
 ```java
 private void upload() {
@@ -292,7 +317,7 @@ private void upload() {
     }
     final File file = selectedFile;
     uploadB.setEnabled(false);
-    setStatus("Uploading " + file.getName() + "...");
+    display("Uploading " + file.getName() + "...");
 
     new SwingWorker<Void, Void>() {
         @Override
@@ -305,10 +330,8 @@ private void upload() {
         protected void done() {
             try {
                 get();
-                setStatus("Sent " + file.getName() + " to the server.");
             } catch (Exception ex) {
                 Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-                setStatus("Upload failed: " + cause.getMessage());
                 display("Upload failed: " + cause.getMessage());
             }
             updateControls(isConnected());
@@ -319,19 +342,18 @@ private void upload() {
 
 **How it works, step by step**
 
-1. If no file or not connected, do nothing.
-2. Disable Upload; status "Uploading ...".
-3. SwingWorker: doInBackground() calls client.uploadFile(file) (reads the file and sends it).
-4. done(): get() to check for an error. Success: status "Sent ... to the server". Error: show the real cause in the status bar and the chat.
-5. updateControls().
+1. Stop if no file is selected or we are not connected.
+2. Turn Upload off and show "Uploading ...".
+3. SwingWorker: client.uploadFile(file) turns the file into a byte[] and sends Envelope("#ftpUpload", file name, bytes).
+4. done(): if there was an error, show "Upload failed". Then updateControls().
 
-**Why it matters:** The server reply "Upload complete" and the new file list arrive later through display() and displayFileList().
+**Why it matters:** The server saves the file in uploads/ and sends the new file list to everyone.
 
-## 6. refreshFileList()
+## 8. refreshFileList()
 
 private `private void refreshFileList()`
 
-**What it does:** The Refresh button.
+**What it does:** The File List button (requirement 3). Asks the server for the files in uploads/.
 
 ```java
 private void refreshFileList() {
@@ -341,75 +363,48 @@ private void refreshFileList() {
     try {
         client.requestFileList();
     } catch (IOException ex) {
-        setStatus("Could not reach the server.");
+        display("Could not reach the server.");
     }
 }
 ```
 
 **How it works, step by step**
 
-1. If not connected, do nothing.
-2. client.requestFileList() (sends #ftplist).
-3. On error: status "Could not reach the server."
+1. If connected, client.requestFileList() sends Envelope("#ftplist").
+2. The reply comes back later in displayFileList().
 
-## 7. download()
+## 9. download()
 
 private `private void download()`
 
-**What it does:** The Download button (or double-click).
+**What it does:** The Save button (requirement 4). Downloads the file chosen in Server Files.
 
 ```java
 private void download() {
-    String fileName = fileList.getSelectedValue();
+    String fileName = (String) fileCB.getSelectedItem();
     if (fileName == null || !isConnected()) {
         return;
     }
     try {
         client.requestFile(fileName);
-        setStatus("Downloading " + fileName + "...");
+        display("Downloading " + fileName + "...");
     } catch (IOException ex) {
-        setStatus("Could not reach the server.");
+        display("Could not reach the server.");
     }
 }
 ```
 
 **How it works, step by step**
 
-1. Take the selected file name from the list. If none or not connected, stop.
-2. client.requestFile(fileName) (sends #ftpget).
-3. Status "Downloading ...".
+1. Get the chosen file name from the Server Files drop-down. Stop if none or not connected.
+2. client.requestFile(fileName) sends Envelope("#ftpget", fileName).
+3. Show "Downloading ...". The file arrives later and ChatClient saves it in downloads/.
 
-**Why it matters:** The file arrives later; ChatClient saves it and calls fileDownloaded().
-
-## 8. openDownloadsFolder()
-
-private `private void openDownloadsFolder()`
-
-**What it does:** Opens the downloads folder in the computer's file explorer.
-
-```java
-private void openDownloadsFolder() {
-    File folder = new File(ChatClient.DOWNLOAD_FOLDER);
-    folder.mkdirs();
-    try {
-        Desktop.getDesktop().open(folder);
-    } catch (Exception ex) {
-        setStatus("Downloads folder: " + folder.getAbsolutePath());
-    }
-}
-```
-
-**How it works, step by step**
-
-1. new File("downloads"), mkdirs() so it exists.
-2. Desktop.getDesktop().open(folder).
-3. If the computer does not support it, show the path in the status bar.
-
-## 9. quit()
+## 10. quit()
 
 private `private void quit()`
 
-**What it does:** Quit button / closing the window.
+**What it does:** The Quit button and the window X.
 
 ```java
 private void quit() {
@@ -422,19 +417,19 @@ private void quit() {
 
 **How it works, step by step**
 
-1. If there is a client: client.quit() (closes the connection and exits).
-2. System.exit(0) (for the case with no client).
+1. If we have a client, client.quit() closes the connection.
+2. System.exit(0).
 
-## 10. send()
+## 11. send()
 
-Public `public void send(String message)`
+public `public void send(String message)`
 
-**What it does:** Sends what the user typed to ChatClient.
+**What it does:** Passes text from the GUI to the ChatClient.
 
 ```java
 public void send(String message) {
     if (client == null) {
-        display("Not connected. Press Connect first.");
+        display("Not connected. Press Login first.");
         return;
     }
     client.handleMessageFromClientUI(message);
@@ -443,20 +438,18 @@ public void send(String message) {
 
 **How it works, step by step**
 
-1. If client is null: display "Not connected. Press Connect first."
-2. Else client.handleMessageFromClientUI(message).
+1. If there is no client yet, show "Not connected. Press Login first."
+2. Otherwise client.handleMessageFromClientUI(message).
 
-**Why it matters:** So commands like #who, #pm, #join, #ftplist also work from the message box.
+## 12. display()
 
-## 11. display()
+public `public void display(String message)`
 
-ChatIF method `public void display(String message)`
-
-**What it does:** Adds one line to the chat area.
+**What it does:** Adds a line to the chat. Safe to call from the network thread.
 
 ```java
 public void display(String message) {
-    final String line = "[" + timeFormat.format(new Date()) + "]  " + message + "\n";
+    final String line = message + "\n";
     SwingUtilities.invokeLater(() -> {
         messageList.append(line);
         messageList.setCaretPosition(messageList.getDocument().getLength());
@@ -466,29 +459,25 @@ public void display(String message) {
 
 **How it works, step by step**
 
-1. Builds "[HH:mm]  message" with a new line.
-2. SwingUtilities.invokeLater: on the Swing thread, append the line and move the caret to the end (auto scroll).
+1. Add a new line to the message.
+2. SwingUtilities.invokeLater: append it to the JTextArea and scroll to the bottom.
 
-**Why it matters:** invokeLater because this is usually called from the network reader thread, and Swing must only be changed on the Swing thread.
+**Why it matters:** Only the Swing thread may change Swing components, so invokeLater is needed.
 
-## 12. displayFileList()
+## 13. displayUserList()
 
-ChatIF override `public void displayFileList(final List<String> files)`
+public `public void displayUserList(final List<String> users)`
 
-**What it does:** Shows the list of server files in the JList.
+**What it does:** Called by ChatClient when the who reply comes back.
 
 ```java
-public void displayFileList(final List<String> files) {
+public void displayUserList(final List<String> users) {
+    ChatIF.super.displayUserList(users); // also show the names in the chat
     SwingUtilities.invokeLater(() -> {
-        String selected = fileList.getSelectedValue();
-        fileListModel.clear();
-        for (String f : files) {
-            fileListModel.addElement(f);
+        userCB.removeAllItems();
+        for (String u : users) {
+            userCB.addItem(u);
         }
-        if (selected != null) {
-            fileList.setSelectedValue(selected, true);
-        }
-        setStatus(files.size() + (files.size() == 1 ? " file" : " files") + " on the server.");
         updateControls(isConnected());
     });
 }
@@ -496,59 +485,83 @@ public void displayFileList(final List<String> files) {
 
 **How it works, step by step**
 
-1. invokeLater:
-2. Remember which file is selected.
-3. Clear the list model and add every file name.
-4. Select the remembered file again (if it is still there).
-5. Status "N files on the server" (1 file / N files).
-6. updateControls().
+1. ChatIF.super.displayUserList(users) also prints the names in the chat.
+2. invokeLater: clear the user drop-down and add every name.
+3. updateControls() so PM turns on.
 
-## 13. fileDownloaded()
+## 14. displayFileList()
 
-ChatIF override `public void fileDownloaded(String fileName, String savedPath)`
+public `public void displayFileList(final List<String> files)`
 
-**What it does:** A download finished.
+**What it does:** Called by ChatClient when the #ftplist reply comes back.
 
 ```java
-public void fileDownloaded(String fileName, String savedPath) {
-    display("Downloaded " + fileName + " to " + savedPath);
-    SwingUtilities.invokeLater(() -> setStatus("Saved " + fileName + " to " + savedPath));
-}
-```
-
-**How it works, step by step**
-
-1. display("Downloaded <name> to <path>").
-2. invokeLater: status "Saved <name> to <path>".
-
-## 14. connectionChanged()
-
-ChatIF override `public void connectionChanged(final boolean connected)`
-
-**What it does:** Connection opened or closed.
-
-```java
-public void connectionChanged(final boolean connected) {
+public void displayFileList(final List<String> files) {
     SwingUtilities.invokeLater(() -> {
-        updateControls(connected);
-        if (!connected) {
-            fileListModel.clear();
-            setStatus("Disconnected.");
+        Object selected = fileCB.getSelectedItem();
+        fileCB.removeAllItems();
+        for (String f : files) {
+            fileCB.addItem(f);
         }
+        if (selected != null) {
+            fileCB.setSelectedItem(selected);
+        }
+        display(files.size() + (files.size() == 1 ? " file" : " files") + " on the server.");
+        updateControls(isConnected());
     });
 }
 ```
 
 **How it works, step by step**
 
-1. invokeLater: updateControls(connected).
-2. If disconnected: clear the file list and status "Disconnected."
+1. invokeLater: remember the chosen file, clear the Server Files drop-down and add every file name.
+2. Choose the same file again if it is still there.
+3. Show "N files on the server." and updateControls().
 
-## 15. connectToServer()
+## 15. fileDownloaded()
 
-Public `public void connectToServer(String host, int port, String userName) throws IOException`
+public `public void fileDownloaded(String fileName, String savedPath)`
 
-**What it does:** Creates the ChatClient (connect + login).
+**What it does:** Called after a download is saved.
+
+```java
+public void fileDownloaded(String fileName, String savedPath) {
+    display("Downloaded " + fileName + " to " + savedPath);
+}
+```
+
+**How it works, step by step**
+
+1. Show "Downloaded name to path" in the chat.
+
+## 16. connectionChanged()
+
+public `public void connectionChanged(final boolean connected)`
+
+**What it does:** Called when the connection opens or closes.
+
+```java
+public void connectionChanged(final boolean connected) {
+    SwingUtilities.invokeLater(() -> {
+        if (!connected) {
+            userCB.removeAllItems();
+            fileCB.removeAllItems();
+        }
+        updateControls(connected);
+    });
+}
+```
+
+**How it works, step by step**
+
+1. invokeLater: if disconnected, clear both drop-downs.
+2. updateControls(connected).
+
+## 17. connectToServer()
+
+public `public void connectToServer(String host, int port, String userName) throws IOException`
+
+**What it does:** Makes the ChatClient, which connects and logs in.
 
 ```java
 public void connectToServer(String host, int port, String userName) throws IOException {
@@ -558,16 +571,13 @@ public void connectToServer(String host, int port, String userName) throws IOExc
 
 **How it works, step by step**
 
-1. `client = new ChatClient(host, port, this, userName);`
-2. Throws IOException if the server cannot be reached.
+1. client = new ChatClient(host, port, this, userName).
 
-**Why it matters:** Called from the SwingWorker in connectPressed. A new ChatClient is made every time you press Connect.
-
-## 16. isConnected()
+## 18. isConnected()
 
 private `private boolean isConnected()`
 
-**What it does:** Helper: are we connected?
+**What it does:** True if we have a client and it is connected.
 
 ```java
 private boolean isConnected() {
@@ -579,51 +589,38 @@ private boolean isConnected() {
 
 1. client != null && client.isConnected().
 
-## 17. updateControls()
+## 19. updateControls()
 
 private `private void updateControls(boolean connected)`
 
-**What it does:** Turns buttons on or off so only sensible actions are possible.
+**What it does:** Turns on only the buttons that make sense right now.
 
 ```java
 private void updateControls(boolean connected) {
     hostTxF.setEnabled(!connected);
     portTxF.setEnabled(!connected);
     userTxF.setEnabled(!connected);
-    connectB.setEnabled(!connected);
-    disconnectB.setEnabled(connected);
+    loginB.setEnabled(!connected);
+    logoffB.setEnabled(connected);
     sendB.setEnabled(connected);
     messageTxF.setEnabled(connected);
+    userListB.setEnabled(connected);
+    userCB.setEnabled(connected);
+    pmB.setEnabled(connected && userCB.getItemCount() > 0);
     uploadB.setEnabled(connected && selectedFile != null);
-    refreshB.setEnabled(connected);
-    downloadB.setEnabled(connected && fileList.getSelectedValue() != null);
+    fileListB.setEnabled(connected);
+    fileCB.setEnabled(connected);
+    saveB.setEnabled(connected && fileCB.getSelectedItem() != null);
 }
 ```
 
 **How it works, step by step**
 
-1. Host, port, user fields and Connect: on only when NOT connected.
-2. Disconnect, Send, message box, Refresh: on only when connected.
-3. Upload: connected AND a file is chosen.
-4. Download: connected AND a server file is selected.
+1. Host, Port, User Id and Login only work when NOT connected.
+2. Logoff, Send, Message, User List and File List only work when connected.
+3. PM needs a user in the drop-down, Upload needs a selected file, Save needs a chosen server file.
 
-## 18. setStatus()
-
-private `private void setStatus(String text)`
-
-**What it does:** Changes the status bar text.
-
-```java
-private void setStatus(String text) {
-    statusBar.setText(text);
-}
-```
-
-**How it works, step by step**
-
-1. statusBar.setText(text).
-
-## 19. main()
+## 20. main()
 
 static `public static void main(String[] args)`
 
@@ -631,10 +628,10 @@ static `public static void main(String[] args)`
 
 ```java
 public static void main(String[] args) {
-    new GUIConsole("127.0.0.1", EchoServer.DEFAULT_PORT);
+    new GUIConsole("localhost", EchoServer.DEFAULT_PORT);
 }
 ```
 
 **How it works, step by step**
 
-1. `new GUIConsole("127.0.0.1", EchoServer.DEFAULT_PORT);`
+1. new GUIConsole("localhost", EchoServer.DEFAULT_PORT).
