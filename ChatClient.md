@@ -173,12 +173,9 @@ public void handleEnvelopeFromServer(Envelope env) {
 
     if (command.equals("who")) {
 
+        // arg2 holds the names of the users who are online
         ArrayList<String> users = (ArrayList<String>) env.getArg2();
-        clientUI.display("Users online (" + users.size() + "):");
-        for (int i = 0; i < users.size(); i++) {
-
-            clientUI.display("  " + users.get(i));
-        }
+        clientUI.displayUserList(users);
 
     } else if (command.equals("#ftplist")) {
         // arg2 holds the names of the files in the server's uploads folder
@@ -196,7 +193,7 @@ public void handleEnvelopeFromServer(Envelope env) {
 **How it works, step by step**
 
 1. Reads the command. If null, stop.
-2. "who": arg2 is an ArrayList of names. Display "Users online (N):" and each name.
+2. "who": arg2 is an ArrayList of names. Call clientUI.displayUserList(users).
 3. "#ftplist": arg2 is a List of file names. Call clientUI.displayFileList(files).
 4. "#ftpget": arg1 is the file name, arg2 is the byte[]. Call saveDownload.
 
