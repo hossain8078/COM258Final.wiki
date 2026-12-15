@@ -1,8 +1,10 @@
-The Swing window client. It builds the window and reacts to clicks. All network work is done by ChatClient.
+`class  |  extends JFrame  |  implements ChatIF`
 
-It is a ChatIF, so ChatClient calls its display, displayFileList, fileDownloaded and connectionChanged. It uses SwingWorker for slow work and SwingUtilities.invokeLater for updates that come from the network thread.
+**What it is:** The Swing window client. It builds the window and reacts to clicks. All network work is done by ChatClient.
 
-Run with `java GUIConsole` (main opens it with 127.0.0.1 and 5555).
+**Its job:** It is a ChatIF, so ChatClient calls its display, displayFileList, fileDownloaded and connectionChanged. It uses SwingWorker for slow work and SwingUtilities.invokeLater for updates that come from the network thread.
+
+**Who uses it:** Run with `java GUIConsole` (main opens it with 127.0.0.1 and 5555).
 
 | Field | Meaning |
 | --- | --- |
@@ -41,7 +43,9 @@ Run with `java GUIConsole` (main opens it with 127.0.0.1 and 5555).
 
 ## 1. GUIConsole()
 
-Builds the whole window. It does not connect yet.
+Constructor `public GUIConsole(String host, int port)`
+
+**What it does:** Builds the whole window. It does not connect yet.
 
 ```java
 public GUIConsole(String host, int port) {
@@ -112,6 +116,8 @@ public GUIConsole(String host, int port) {
 }
 ```
 
+**How it works, step by step**
+
 1. super("Simple Chat GUI") sets the title. Put host and port in the text fields.
 2. DO_NOTHING_ON_CLOSE: the X button does not close by itself; our WindowListener calls quit() instead.
 3. Size 800 x 500, centered, BorderLayout.
@@ -123,7 +129,9 @@ public GUIConsole(String host, int port) {
 
 ## 2. addListeners()
 
-Connects every button and event to a method.
+private `private void addListeners()`
+
+**What it does:** Connects every button and event to a method.
 
 ```java
 private void addListeners() {
@@ -167,6 +175,8 @@ private void addListeners() {
 }
 ```
 
+**How it works, step by step**
+
 1. Connect -> connectPressed(). Disconnect -> send("#logoff"). Quit -> quit().
 2. Window closing -> quit().
 3. One ActionListener for Send: if the text is not empty, send(text) and clear the box. Used by the Send button AND by Enter in the text field.
@@ -174,11 +184,13 @@ private void addListeners() {
 5. Double-click on a file in the list -> download().
 6. Selecting a file in the list -> updateControls() (so Download turns on).
 
-Uses lambdas (e -> method()) to keep it short.
+**Why it matters:** Uses lambdas (e -> method()) to keep it short.
 
 ## 3. connectPressed()
 
-The Connect button.
+private `private void connectPressed()`
+
+**What it does:** The Connect button.
 
 ```java
 private void connectPressed() {
@@ -223,6 +235,8 @@ private void connectPressed() {
 }
 ```
 
+**How it works, step by step**
+
 1. Read host, user, and port from the fields.
 2. If the port is not a number: status message and stop.
 3. If the user name is empty: status message, focus the field, stop.
@@ -230,11 +244,13 @@ private void connectPressed() {
 5. Start a SwingWorker. doInBackground() (background thread) calls connectToServer(host, port, userName).
 6. done() (back on the Swing thread): get() throws if connecting failed. Success: status "Connected ..." and refreshFileList(). Failure: status "Could not connect ... Is the server running?" and updateControls(false).
 
-SwingWorker so the window does not freeze while the socket opens.
+**Why it matters:** SwingWorker so the window does not freeze while the socket opens.
 
 ## 4. browse()
 
-The Browse button: choose a file.
+private `private void browse()`
+
+**What it does:** The Browse button: choose a file.
 
 ```java
 private void browse() {
@@ -255,6 +271,8 @@ private void browse() {
 }
 ```
 
+**How it works, step by step**
+
 1. Make a JFileChooser with a title.
 2. If a file was chosen before, start in its folder.
 3. If the user clicks Open (APPROVE_OPTION): save it in selectedFile.
@@ -263,7 +281,9 @@ private void browse() {
 
 ## 5. upload()
 
-The Upload button: send the chosen file in the background.
+private `private void upload()`
+
+**What it does:** The Upload button: send the chosen file in the background.
 
 ```java
 private void upload() {
@@ -297,17 +317,21 @@ private void upload() {
 }
 ```
 
+**How it works, step by step**
+
 1. If no file or not connected, do nothing.
 2. Disable Upload; status "Uploading ...".
 3. SwingWorker: doInBackground() calls client.uploadFile(file) (reads the file and sends it).
 4. done(): get() to check for an error. Success: status "Sent ... to the server". Error: show the real cause in the status bar and the chat.
 5. updateControls().
 
-The server reply "Upload complete" and the new file list arrive later through display() and displayFileList().
+**Why it matters:** The server reply "Upload complete" and the new file list arrive later through display() and displayFileList().
 
 ## 6. refreshFileList()
 
-The Refresh button.
+private `private void refreshFileList()`
+
+**What it does:** The Refresh button.
 
 ```java
 private void refreshFileList() {
@@ -322,13 +346,17 @@ private void refreshFileList() {
 }
 ```
 
+**How it works, step by step**
+
 1. If not connected, do nothing.
 2. client.requestFileList() (sends #ftplist).
 3. On error: status "Could not reach the server."
 
 ## 7. download()
 
-The Download button (or double-click).
+private `private void download()`
+
+**What it does:** The Download button (or double-click).
 
 ```java
 private void download() {
@@ -345,15 +373,19 @@ private void download() {
 }
 ```
 
+**How it works, step by step**
+
 1. Take the selected file name from the list. If none or not connected, stop.
 2. client.requestFile(fileName) (sends #ftpget).
 3. Status "Downloading ...".
 
-The file arrives later; ChatClient saves it and calls fileDownloaded().
+**Why it matters:** The file arrives later; ChatClient saves it and calls fileDownloaded().
 
 ## 8. openDownloadsFolder()
 
-Opens the downloads folder in the computer's file explorer.
+private `private void openDownloadsFolder()`
+
+**What it does:** Opens the downloads folder in the computer's file explorer.
 
 ```java
 private void openDownloadsFolder() {
@@ -367,13 +399,17 @@ private void openDownloadsFolder() {
 }
 ```
 
+**How it works, step by step**
+
 1. new File("downloads"), mkdirs() so it exists.
 2. Desktop.getDesktop().open(folder).
 3. If the computer does not support it, show the path in the status bar.
 
 ## 9. quit()
 
-Quit button / closing the window.
+private `private void quit()`
+
+**What it does:** Quit button / closing the window.
 
 ```java
 private void quit() {
@@ -384,12 +420,16 @@ private void quit() {
 }
 ```
 
+**How it works, step by step**
+
 1. If there is a client: client.quit() (closes the connection and exits).
 2. System.exit(0) (for the case with no client).
 
 ## 10. send()
 
-Sends what the user typed to ChatClient.
+Public `public void send(String message)`
+
+**What it does:** Sends what the user typed to ChatClient.
 
 ```java
 public void send(String message) {
@@ -401,14 +441,18 @@ public void send(String message) {
 }
 ```
 
+**How it works, step by step**
+
 1. If client is null: display "Not connected. Press Connect first."
 2. Else client.handleMessageFromClientUI(message).
 
-So commands like #who, #pm, #join, #ftplist also work from the message box.
+**Why it matters:** So commands like #who, #pm, #join, #ftplist also work from the message box.
 
 ## 11. display()
 
-Adds one line to the chat area.
+ChatIF method `public void display(String message)`
+
+**What it does:** Adds one line to the chat area.
 
 ```java
 public void display(String message) {
@@ -420,14 +464,18 @@ public void display(String message) {
 }
 ```
 
+**How it works, step by step**
+
 1. Builds "[HH:mm]  message" with a new line.
 2. SwingUtilities.invokeLater: on the Swing thread, append the line and move the caret to the end (auto scroll).
 
-invokeLater because this is usually called from the network reader thread, and Swing must only be changed on the Swing thread.
+**Why it matters:** invokeLater because this is usually called from the network reader thread, and Swing must only be changed on the Swing thread.
 
 ## 12. displayFileList()
 
-Shows the list of server files in the JList.
+ChatIF override `public void displayFileList(final List<String> files)`
+
+**What it does:** Shows the list of server files in the JList.
 
 ```java
 public void displayFileList(final List<String> files) {
@@ -446,6 +494,8 @@ public void displayFileList(final List<String> files) {
 }
 ```
 
+**How it works, step by step**
+
 1. invokeLater:
 2. Remember which file is selected.
 3. Clear the list model and add every file name.
@@ -455,7 +505,9 @@ public void displayFileList(final List<String> files) {
 
 ## 13. fileDownloaded()
 
-A download finished.
+ChatIF override `public void fileDownloaded(String fileName, String savedPath)`
+
+**What it does:** A download finished.
 
 ```java
 public void fileDownloaded(String fileName, String savedPath) {
@@ -464,12 +516,16 @@ public void fileDownloaded(String fileName, String savedPath) {
 }
 ```
 
+**How it works, step by step**
+
 1. display("Downloaded <name> to <path>").
 2. invokeLater: status "Saved <name> to <path>".
 
 ## 14. connectionChanged()
 
-Connection opened or closed.
+ChatIF override `public void connectionChanged(final boolean connected)`
+
+**What it does:** Connection opened or closed.
 
 ```java
 public void connectionChanged(final boolean connected) {
@@ -483,12 +539,16 @@ public void connectionChanged(final boolean connected) {
 }
 ```
 
+**How it works, step by step**
+
 1. invokeLater: updateControls(connected).
 2. If disconnected: clear the file list and status "Disconnected."
 
 ## 15. connectToServer()
 
-Creates the ChatClient (connect + login).
+Public `public void connectToServer(String host, int port, String userName) throws IOException`
+
+**What it does:** Creates the ChatClient (connect + login).
 
 ```java
 public void connectToServer(String host, int port, String userName) throws IOException {
@@ -496,14 +556,18 @@ public void connectToServer(String host, int port, String userName) throws IOExc
 }
 ```
 
+**How it works, step by step**
+
 1. `client = new ChatClient(host, port, this, userName);`
 2. Throws IOException if the server cannot be reached.
 
-Called from the SwingWorker in connectPressed. A new ChatClient is made every time you press Connect.
+**Why it matters:** Called from the SwingWorker in connectPressed. A new ChatClient is made every time you press Connect.
 
 ## 16. isConnected()
 
-Helper: are we connected?
+private `private boolean isConnected()`
+
+**What it does:** Helper: are we connected?
 
 ```java
 private boolean isConnected() {
@@ -511,11 +575,15 @@ private boolean isConnected() {
 }
 ```
 
+**How it works, step by step**
+
 1. client != null && client.isConnected().
 
 ## 17. updateControls()
 
-Turns buttons on or off so only sensible actions are possible.
+private `private void updateControls(boolean connected)`
+
+**What it does:** Turns buttons on or off so only sensible actions are possible.
 
 ```java
 private void updateControls(boolean connected) {
@@ -532,6 +600,8 @@ private void updateControls(boolean connected) {
 }
 ```
 
+**How it works, step by step**
+
 1. Host, port, user fields and Connect: on only when NOT connected.
 2. Disconnect, Send, message box, Refresh: on only when connected.
 3. Upload: connected AND a file is chosen.
@@ -539,7 +609,9 @@ private void updateControls(boolean connected) {
 
 ## 18. setStatus()
 
-Changes the status bar text.
+private `private void setStatus(String text)`
+
+**What it does:** Changes the status bar text.
 
 ```java
 private void setStatus(String text) {
@@ -547,16 +619,22 @@ private void setStatus(String text) {
 }
 ```
 
+**How it works, step by step**
+
 1. statusBar.setText(text).
 
 ## 19. main()
 
-Starts the GUI client.
+static `public static void main(String[] args)`
+
+**What it does:** Starts the GUI client.
 
 ```java
 public static void main(String[] args) {
     new GUIConsole("127.0.0.1", EchoServer.DEFAULT_PORT);
 }
 ```
+
+**How it works, step by step**
 
 1. `new GUIConsole("127.0.0.1", EchoServer.DEFAULT_PORT);`
