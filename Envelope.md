@@ -1,8 +1,10 @@
-A small "box" that carries one command between the client and the server. It has three parts: command (what to do), arg1 (a text value, like a name) and arg2 (any data, like a list or the bytes of a file).
+`class  |  implements Serializable`
 
-Every special request and many replies travel inside an Envelope: login, join, pm, yell, who, #ftpUpload, #ftplist, #ftpget. Normal chat text is sent as a plain String, not an Envelope.
+**What it is:** A small "box" that carries one command between the client and the server. It has three parts: command (what to do), arg1 (a text value, like a name) and arg2 (any data, like a list or the bytes of a file).
 
-Created by ChatClient (requests) and EchoServer (replies). Read by EchoServer.handleEnvelopeCommand and ChatClient.handleEnvelopeFromServer.
+**Its job:** Every special request and many replies travel inside an Envelope: login, join, pm, yell, who, #ftpUpload, #ftplist, #ftpget. Normal chat text is sent as a plain String, not an Envelope.
+
+**Who uses it:** Created by ChatClient (requests) and EchoServer (replies). Read by EchoServer.handleEnvelopeCommand and ChatClient.handleEnvelopeFromServer.
 
 | Field | Meaning |
 | --- | --- |
@@ -26,7 +28,9 @@ Created by ChatClient (requests) and EchoServer (replies). Read by EchoServer.ha
 
 ## 1. Envelope()
 
-Makes a full Envelope with all three parts.
+Constructor `public Envelope(String command, String arg1, Object arg2)`
+
+**What it does:** Makes a full Envelope with all three parts.
 
 ```java
 public Envelope(String command, String arg1, Object arg2) {
@@ -36,14 +40,18 @@ public Envelope(String command, String arg1, Object arg2) {
 }
 ```
 
+**How it works, step by step**
+
 1. Takes command, arg1 and arg2 as parameters.
 2. Saves each one into the field with the same name (`this.command = command`, and so on).
 
-Used for replies with data, e.g. `new Envelope("#ftpget", fileName, data)` and for uploads.
+**Why it matters:** Used for replies with data, e.g. `new Envelope("#ftpget", fileName, data)` and for uploads.
 
 ## 2. Envelope()
 
-Makes an Envelope that has no data part.
+Constructor `public Envelope(String command, String arg1)`
+
+**What it does:** Makes an Envelope that has no data part.
 
 ```java
 public Envelope(String command, String arg1) {
@@ -53,28 +61,36 @@ public Envelope(String command, String arg1) {
 }
 ```
 
+**How it works, step by step**
+
 1. Saves command and arg1.
 2. Sets arg2 to null.
 
-Used for small requests: `new Envelope("#ftplist", null)`, `new Envelope("#ftpget", fileName)` and yell.
+**Why it matters:** Used for small requests: `new Envelope("#ftplist", null)`, `new Envelope("#ftpget", fileName)` and yell.
 
 ## 3. Envelope()
 
-Makes an empty Envelope.
+Constructor `public Envelope()`
+
+**What it does:** Makes an empty Envelope.
 
 ```java
 public Envelope() {
 }
 ```
 
+**How it works, step by step**
+
 1. Does nothing. All fields stay null.
 2. The caller fills them later with the setters.
 
-ChatClient uses this for "pm" and "who".
+**Why it matters:** ChatClient uses this for "pm" and "who".
 
 ## 4. getCommand()
 
-Returns the command.
+Getter `public String getCommand()`
+
+**What it does:** Returns the command.
 
 ```java
 public String getCommand() {
@@ -82,11 +98,15 @@ public String getCommand() {
 }
 ```
 
+**How it works, step by step**
+
 1. return command;
 
 ## 5. setCommand()
 
-Changes the command.
+Setter `public void setCommand(String command)`
+
+**What it does:** Changes the command.
 
 ```java
 public void setCommand(String command) {
@@ -94,11 +114,15 @@ public void setCommand(String command) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.command = command;
 
 ## 6. getArg1()
 
-Returns arg1.
+Getter `public String getArg1()`
+
+**What it does:** Returns arg1.
 
 ```java
 public String getArg1() {
@@ -106,11 +130,15 @@ public String getArg1() {
 }
 ```
 
+**How it works, step by step**
+
 1. return arg1;
 
 ## 7. setArg1()
 
-Changes arg1.
+Setter `public void setArg1(String arg1)`
+
+**What it does:** Changes arg1.
 
 ```java
 public void setArg1(String arg1) {
@@ -118,11 +146,15 @@ public void setArg1(String arg1) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.arg1 = arg1;
 
 ## 8. getArg2()
 
-Returns arg2 (as Object, so the caller must cast it).
+Getter `public Object getArg2()`
+
+**What it does:** Returns arg2 (as Object, so the caller must cast it).
 
 ```java
 public Object getArg2() {
@@ -130,12 +162,16 @@ public Object getArg2() {
 }
 ```
 
+**How it works, step by step**
+
 1. return arg2;
 2. The caller casts it, e.g. `(byte[]) env.getArg2()` or `(List<String>) env.getArg2()`.
 
 ## 9. setArg2()
 
-Changes arg2.
+Setter `public void setArg2(Object arg2)`
+
+**What it does:** Changes arg2.
 
 ```java
 public void setArg2(Object arg2) {
@@ -143,13 +179,17 @@ public void setArg2(Object arg2) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.arg2 = arg2;
 
-The server uses `env.setArg2(users)` in the "who" command to put the user list into the same Envelope before sending it back.
+**Why it matters:** The server uses `env.setArg2(users)` in the "who" command to put the user list into the same Envelope before sending it back.
 
 ## 10. toString()
 
-Gives a short readable text of the Envelope for the server log.
+Override `public String toString()`
+
+**What it does:** Gives a short readable text of the Envelope for the server log.
 
 ```java
 public String toString() {
@@ -163,8 +203,10 @@ public String toString() {
 }
 ```
 
+**How it works, step by step**
+
 1. If arg2 is a byte[] (a file), it does not print the bytes. It prints only the size, like "2048 bytes".
 2. Otherwise it turns arg2 into text with String.valueOf.
 3. Returns "Envelope[command, arg1, data]".
 
-EchoServer prints every message it gets. Without this, printing a 50 MB file would fill the console with garbage.
+**Why it matters:** EchoServer prints every message it gets. Without this, printing a 50 MB file would fill the console with garbage.
