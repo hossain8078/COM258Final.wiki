@@ -1,8 +1,10 @@
-The client half of the OCSF framework. It does all the low-level network work for a client: open a socket to the server, send objects, and keep reading objects from the server in its own thread.
+`abstract class  |  implements Runnable  |  OCSF framework`
 
-It is abstract: it does not know what to do with a message. A subclass (our ChatClient) must write handleMessageFromServer. It implements Runnable, so the object itself is given to `new Thread(this)`; that thread runs run() and is called the client reader thread.
+**What it is:** The client half of the OCSF framework. It does all the low-level network work for a client: open a socket to the server, send objects, and keep reading objects from the server in its own thread.
 
-Extended by ChatClient. Its methods are used by ChatClient and GUIConsole.
+**Its job:** It is abstract: it does not know what to do with a message. A subclass (our ChatClient) must write handleMessageFromServer. It implements Runnable, so the object itself is given to `new Thread(this)`; that thread runs run() and is called the client reader thread.
+
+**Who uses it:** Extended by ChatClient. Its methods are used by ChatClient and GUIConsole.
 
 | Field | Meaning |
 | --- | --- |
@@ -34,7 +36,9 @@ Extended by ChatClient. Its methods are used by ChatClient and GUIConsole.
 
 ## 1. AbstractClient()
 
-Creates the client object and remembers where the server is.
+Constructor `public AbstractClient(String host, int port)`
+
+**What it does:** Creates the client object and remembers where the server is.
 
 ```java
 public AbstractClient(String host, int port) {
@@ -44,12 +48,16 @@ public AbstractClient(String host, int port) {
 }
 ```
 
+**How it works, step by step**
+
 1. Saves host and port in the fields.
 2. It does NOT connect. Connecting is done later by openConnection().
 
 ## 2. openConnection()
 
-Connects to the server and starts the reader thread.
+final `final public void openConnection() throws IOException`
+
+**What it does:** Connects to the server and starts the reader thread.
 
 ```java
 final public void openConnection() throws IOException {
@@ -80,6 +88,8 @@ final public void openConnection() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. If isConnected() is already true, it returns at once (nothing to do).
 2. `new Socket(host, port)` opens the TCP connection.
 3. Creates the ObjectOutputStream first, then the ObjectInputStream.
@@ -87,11 +97,13 @@ final public void openConnection() throws IOException {
 5. Creates `new Thread(this)`. "this" is the client, which is a Runnable, so the thread will run our run() method.
 6. Sets readyToStop = false and calls start(). Now the reader thread is waiting for messages.
 
-Output before input: the ObjectInputStream constructor waits to read a small header from the other side. The client writes its header first, the server reads first, so they never both wait (no deadlock).
+**Why it matters:** Output before input: the ObjectInputStream constructor waits to read a small header from the other side. The client writes its header first, the server reads first, so they never both wait (no deadlock).
 
 ## 3. sendToServer()
 
-Sends one object (a String or an Envelope) to the server. This is the only way to send.
+final synchronized `final synchronized public void sendToServer(Object msg) throws IOException`
+
+**What it does:** Sends one object (a String or an Envelope) to the server. This is the only way to send.
 
 ```java
 final synchronized public void sendToServer(Object msg) throws IOException {
@@ -110,16 +122,20 @@ final synchronized public void sendToServer(Object msg) throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. If there is no socket or no output stream, throw a SocketException ("socket does not exist").
 2. `output.reset()` clears the stream's memory of old objects.
 3. `output.writeObject(msg)` turns the object into bytes (serialization) and writes them.
 4. `output.flush()` pushes the bytes out now, not later.
 
-synchronized: only one thread at a time can send, so the bytes of two objects never mix (the GUI thread and the upload thread can send at the same time). reset(): otherwise the stream would send a "same as before" reference for a re-sent object and would keep every file byte[] in memory forever.
+**Why it matters:** synchronized: only one thread at a time can send, so the bytes of two objects never mix (the GUI thread and the upload thread can send at the same time). reset(): otherwise the stream would send a "same as before" reference for a re-sent object and would keep every file byte[] in memory forever.
 
 ## 4. closeConnection()
 
-Disconnects from the server on purpose.
+final `final public void closeConnection() throws IOException`
+
+**What it does:** Disconnects from the server on purpose.
 
 ```java
 final public void closeConnection() throws IOException {
@@ -135,15 +151,19 @@ final public void closeConnection() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. Sets readyToStop = true. This tells the reader thread "this is not an error".
 2. Calls closeAll() to close the socket and streams.
 3. In finally (always runs) it calls the hook connectionClosed().
 
-Used by #logoff and #quit.
+**Why it matters:** Used by #logoff and #quit.
 
 ## 5. isConnected()
 
-Tells us if we are connected.
+final `final public boolean isConnected()`
+
+**What it does:** Tells us if we are connected.
 
 ```java
 final public boolean isConnected() {
@@ -151,13 +171,17 @@ final public boolean isConnected() {
 }
 ```
 
+**How it works, step by step**
+
 1. Returns true if the reader thread exists AND is still alive.
 
-When the connection closes, run() ends and the thread dies, so this becomes false.
+**Why it matters:** When the connection closes, run() ends and the thread dies, so this becomes false.
 
 ## 6. getPort()
 
-Returns the port.
+Getter `final public int getPort()`
+
+**What it does:** Returns the port.
 
 ```java
 final public int getPort() {
@@ -165,11 +189,15 @@ final public int getPort() {
 }
 ```
 
+**How it works, step by step**
+
 1. return port;
 
 ## 7. setPort()
 
-Changes the port for the NEXT connection.
+Setter `final public void setPort(int port)`
+
+**What it does:** Changes the port for the NEXT connection.
 
 ```java
 final public void setPort(int port) {
@@ -177,14 +205,18 @@ final public void setPort(int port) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.port = port;
 2. Has no effect on a connection that is already open.
 
-Used by #setPort.
+**Why it matters:** Used by #setPort.
 
 ## 8. getHost()
 
-Returns the host.
+Getter `final public String getHost()`
+
+**What it does:** Returns the host.
 
 ```java
 final public String getHost() {
@@ -192,11 +224,15 @@ final public String getHost() {
 }
 ```
 
+**How it works, step by step**
+
 1. return host;
 
 ## 9. setHost()
 
-Changes the host for the NEXT connection.
+Setter `final public void setHost(String host)`
+
+**What it does:** Changes the host for the NEXT connection.
 
 ```java
 final public void setHost(String host) {
@@ -204,13 +240,17 @@ final public void setHost(String host) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.host = host;
 
-Used by #setHost.
+**Why it matters:** Used by #setHost.
 
 ## 10. getInetAddress()
 
-Returns the internet address of the socket.
+final `final public InetAddress getInetAddress()`
+
+**What it does:** Returns the internet address of the socket.
 
 ```java
 final public InetAddress getInetAddress() {
@@ -218,11 +258,15 @@ final public InetAddress getInetAddress() {
 }
 ```
 
+**How it works, step by step**
+
 1. return clientSocket.getInetAddress();
 
 ## 11. run()
 
-The code of the reader thread. It waits for messages from the server for the whole session. Never call it yourself.
+final  (thread body) `final public void run()`
+
+**What it does:** The code of the reader thread. It waits for messages from the server for the whole session. Never call it yourself.
 
 ```java
 final public void run() {
@@ -258,6 +302,8 @@ final public void run() {
 }
 ```
 
+**How it works, step by step**
+
 1. Calls the hook connectionEstablished() first.
 2. Loops while readyToStop is false.
 3. `msg = input.readObject();` The thread stops and waits here until an object comes from the server.
@@ -266,60 +312,78 @@ final public void run() {
 6. If we DID ask to stop (readyToStop true), the exception is expected and ignored.
 7. finally: clientReader = null, so isConnected() becomes false.
 
-This is the Template Method: the steps are fixed (final), and our code is plugged in through handleMessageFromServer and the hooks.
+**Why it matters:** This is the Template Method: the steps are fixed (final), and our code is plugged in through handleMessageFromServer and the hooks.
 
 ## 12. connectionClosed()
 
-Called after closeConnection(). Empty here.
+Hook `protected void connectionClosed()`
+
+**What it does:** Called after closeConnection(). Empty here.
 
 ```java
 protected void connectionClosed() {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body. A subclass can override it.
 
-ChatClient overrides it to tell the UI it is disconnected.
+**Why it matters:** ChatClient overrides it to tell the UI it is disconnected.
 
 ## 13. connectionException()
 
-Called when the reader thread gets an error that we did not expect (server lost). Empty here.
+Hook `protected void connectionException(Exception exception)`
+
+**What it does:** Called when the reader thread gets an error that we did not expect (server lost). Empty here.
 
 ```java
 protected void connectionException(Exception exception) {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
-ChatClient overrides it to show "connection lost".
+**Why it matters:** ChatClient overrides it to show "connection lost".
 
 ## 14. connectionEstablished()
 
-Called when the reader thread starts (connection is ready). Empty here.
+Hook `protected void connectionEstablished()`
+
+**What it does:** Called when the reader thread starts (connection is ready). Empty here.
 
 ```java
 protected void connectionEstablished() {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
-ChatClient overrides it to tell the UI it is connected.
+**Why it matters:** ChatClient overrides it to tell the UI it is connected.
 
 ## 15. handleMessageFromServer()
 
-What to do with each message from the server. The subclass MUST write it.
+Abstract method `protected abstract void handleMessageFromServer(Object msg);`
+
+**What it does:** What to do with each message from the server. The subclass MUST write it.
 
 ```java
 protected abstract void handleMessageFromServer(Object msg);
 ```
 
+**How it works, step by step**
+
 1. No body. ChatClient writes it.
 
 ## 16. closeAll()
 
-Closes the socket and both streams.
+private `private void closeAll() throws IOException`
+
+**What it does:** Closes the socket and both streams.
 
 ```java
 private void closeAll() throws IOException {
@@ -349,9 +413,11 @@ private void closeAll() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. If clientSocket is not null, close it.
 2. If output is not null, close it.
 3. If input is not null, close it.
 4. finally: set all three to null, even if a close threw an error.
 
-Used by openConnection (on failure), closeConnection and run (on error).
+**Why it matters:** Used by openConnection (on failure), closeConnection and run (on error).
