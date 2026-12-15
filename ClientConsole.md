@@ -1,8 +1,10 @@
-The text (command line) client. The user types lines; messages are printed with "> ".
+`class  |  implements ChatIF`
 
-A simple ChatIF screen. It uses the default ChatIF methods for the file list, downloads and connection changes.
+**What it is:** The text (command line) client. The user types lines; messages are printed with "> ".
 
-Run with `java ClientConsole [host] [port] [userName]`.
+**Its job:** A simple ChatIF screen. It uses the default ChatIF methods for the file list, downloads and connection changes.
+
+**Who uses it:** Run with `java ClientConsole [host] [port] [userName]`.
 
 | Field | Meaning |
 | --- | --- |
@@ -19,7 +21,9 @@ Run with `java ClientConsole [host] [port] [userName]`.
 
 ## 1. main()
 
-Starts the text client.
+static `public static void main(String[] args)`
+
+**What it does:** Starts the text client.
 
 ```java
 public static void main(String[] args) {
@@ -52,6 +56,8 @@ public static void main(String[] args) {
 }
 ```
 
+**How it works, step by step**
+
 1. Try to read host = args[0] and port = args[1]. If they are missing (ArrayIndexOutOfBoundsException), use "localhost" and 5555.
 2. Try to read userName = args[2]. If missing, show a JOptionPane input box "Enter User Name:".
 3. Create `new ClientConsole(host, port, userName)`.
@@ -59,7 +65,9 @@ public static void main(String[] args) {
 
 ## 2. ClientConsole()
 
-Creates the console and a ChatClient without login.
+Constructor `public ClientConsole(String host, int port)`
+
+**What it does:** Creates the console and a ChatClient without login.
 
 ```java
 public ClientConsole(String host, int port) {
@@ -73,12 +81,16 @@ public ClientConsole(String host, int port) {
 }
 ```
 
+**How it works, step by step**
+
 1. `client = new ChatClient(host, port, this)`. "this" is the ChatIF.
 2. If it cannot connect: print an error and System.exit(1).
 
 ## 3. ClientConsole()
 
-Creates the console and a ChatClient with login.
+Constructor `public ClientConsole(String host, int port, String userName)`
+
+**What it does:** Creates the console and a ChatClient with login.
 
 ```java
 public ClientConsole(String host, int port, String userName) {
@@ -92,12 +104,16 @@ public ClientConsole(String host, int port, String userName) {
 }
 ```
 
+**How it works, step by step**
+
 1. `client = new ChatClient(host, port, this, userName)`.
 2. If it cannot connect: print an error and System.exit(1).
 
 ## 4. accept()
 
-Reads the keyboard forever and sends each line.
+Public `public void accept()`
+
+**What it does:** Reads the keyboard forever and sends each line.
 
 ```java
 public void accept() {
@@ -117,21 +133,27 @@ public void accept() {
 }
 ```
 
+**How it works, step by step**
+
 1. Makes a BufferedReader on System.in.
 2. Loop forever: readLine() waits for the user to press Enter.
 3. Gives the line to client.handleMessageFromClientUI(message).
 4. If an error happens, print it (the loop ends).
 
-This runs on the main thread. Messages from the server are printed at the same time by the reader thread.
+**Why it matters:** This runs on the main thread. Messages from the server are printed at the same time by the reader thread.
 
 ## 5. display()
 
-Prints a message.
+ChatIF method `public void display(String message)`
+
+**What it does:** Prints a message.
 
 ```java
 public void display(String message) {
     System.out.println("> " + message);
 }
 ```
+
+**How it works, step by step**
 
 1. System.out.println("> " + message).
