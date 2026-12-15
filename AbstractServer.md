@@ -1,8 +1,10 @@
-The server half of the OCSF framework. It listens on a port, accepts new clients, and creates one ConnectionToClient thread for each client.
+`abstract class  |  implements Runnable  |  OCSF framework`
 
-Its run() method is the connection listener thread. It keeps all client threads in one ThreadGroup, which is how it knows the list of clients. It is abstract: EchoServer must write handleMessageFromClient.
+**What it is:** The server half of the OCSF framework. It listens on a port, accepts new clients, and creates one ConnectionToClient thread for each client.
 
-Extended by EchoServer. ConnectionToClient calls receiveMessageFromClient and the client hooks.
+**Its job:** Its run() method is the connection listener thread. It keeps all client threads in one ThreadGroup, which is how it knows the list of clients. It is abstract: EchoServer must write handleMessageFromClient.
+
+**Who uses it:** Extended by EchoServer. ConnectionToClient calls receiveMessageFromClient and the client hooks.
 
 | Field | Meaning |
 | --- | --- |
@@ -41,7 +43,9 @@ Extended by EchoServer. ConnectionToClient calls receiveMessageFromClient and th
 
 ## 1. AbstractServer()
 
-Creates the server object.
+Constructor `public AbstractServer(int port)`
+
+**What it does:** Creates the server object.
 
 ```java
 public AbstractServer(int port) {
@@ -52,14 +56,18 @@ public AbstractServer(int port) {
 }
 ```
 
+**How it works, step by step**
+
 1. Saves the port.
 2. Creates the ThreadGroup "ConnectionToClient threads" that will hold every client thread.
 
-It does not start listening yet. EchoServer calls listen() itself.
+**Why it matters:** It does not start listening yet. EchoServer calls listen() itself.
 
 ## 2. listen()
 
-Starts accepting clients.
+final `final public void listen() throws IOException`
+
+**What it does:** Starts accepting clients.
 
 ```java
 final public void listen() throws IOException {
@@ -76,6 +84,8 @@ final public void listen() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. If already listening, do nothing.
 2. If there is no ServerSocket yet, create `new ServerSocket(port, backlog)`.
 3. Set the 500 ms timeout on accept().
@@ -84,7 +94,9 @@ final public void listen() throws IOException {
 
 ## 3. stopListening()
 
-Stops accepting NEW clients.
+final `final public void stopListening()`
+
+**What it does:** Stops accepting NEW clients.
 
 ```java
 final public void stopListening() {
@@ -92,12 +104,16 @@ final public void stopListening() {
 }
 ```
 
+**How it works, step by step**
+
 1. Sets readyToStop = true. The run() loop will end within 0.5 s.
 2. Clients already connected stay connected.
 
 ## 4. close()
 
-Shuts down the whole server.
+final synchronized `final synchronized public void close() throws IOException`
+
+**What it does:** Shuts down the whole server.
 
 ```java
 final synchronized public void close() throws IOException {
@@ -123,6 +139,8 @@ final synchronized public void close() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. If serverSocket is already null, return.
 2. stopListening().
 3. Close the ServerSocket.
@@ -131,7 +149,9 @@ final synchronized public void close() throws IOException {
 
 ## 5. sendToAllClients()
 
-Sends one object to every connected client.
+Public `public void sendToAllClients(Object msg)`
+
+**What it does:** Sends one object to every connected client.
 
 ```java
 public void sendToAllClients(Object msg) {
@@ -146,15 +166,19 @@ public void sendToAllClients(Object msg) {
 }
 ```
 
+**How it works, step by step**
+
 1. getClientConnections() gives an array of all client threads.
 2. For each one, cast it to ConnectionToClient and call sendToClient(msg).
 3. If one client fails, the catch ignores it so the others still get the message.
 
-EchoServer uses it for login, yell, and the upload notice + new file list.
+**Why it matters:** EchoServer uses it for login, yell, and the upload notice + new file list.
 
 ## 6. isListening()
 
-Is the server listening?
+final `final public boolean isListening()`
+
+**What it does:** Is the server listening?
 
 ```java
 final public boolean isListening() {
@@ -162,11 +186,15 @@ final public boolean isListening() {
 }
 ```
 
+**How it works, step by step**
+
 1. Returns true if the listener thread is not null.
 
 ## 7. getClientConnections()
 
-Returns an array of all connected clients.
+synchronized final `synchronized final public Thread[] getClientConnections()`
+
+**What it does:** Returns an array of all connected clients.
 
 ```java
 synchronized final public Thread[] getClientConnections() {
@@ -177,15 +205,19 @@ synchronized final public Thread[] getClientConnections() {
 }
 ```
 
+**How it works, step by step**
+
 1. Creates an array as big as `clientThreadGroup.activeCount()`.
 2. `enumerate()` fills the array with the live threads in the group.
 3. Each element is really a ConnectionToClient (the caller casts it).
 
-synchronized so the list is not changed while it is being copied. A client that leaves later may still be in the array.
+**Why it matters:** synchronized so the list is not changed while it is being copied. A client that leaves later may still be in the array.
 
 ## 8. getNumberOfClients()
 
-How many clients are connected?
+final `final public int getNumberOfClients()`
+
+**What it does:** How many clients are connected?
 
 ```java
 final public int getNumberOfClients() {
@@ -193,11 +225,15 @@ final public int getNumberOfClients() {
 }
 ```
 
+**How it works, step by step**
+
 1. return clientThreadGroup.activeCount();
 
 ## 9. getPort()
 
-Returns the port.
+Getter `final public int getPort()`
+
+**What it does:** Returns the port.
 
 ```java
 final public int getPort() {
@@ -205,11 +241,15 @@ final public int getPort() {
 }
 ```
 
+**How it works, step by step**
+
 1. return port;
 
 ## 10. setPort()
 
-Changes the port (needs a restart).
+Setter `final public void setPort(int port)`
+
+**What it does:** Changes the port (needs a restart).
 
 ```java
 final public void setPort(int port) {
@@ -217,11 +257,15 @@ final public void setPort(int port) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.port = port;
 
 ## 11. setTimeout()
 
-Changes the accept() timeout (needs a restart).
+Setter `final public void setTimeout(int timeout)`
+
+**What it does:** Changes the accept() timeout (needs a restart).
 
 ```java
 final public void setTimeout(int timeout) {
@@ -229,11 +273,15 @@ final public void setTimeout(int timeout) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.timeout = timeout;
 
 ## 12. setBacklog()
 
-Changes the backlog size (needs a restart).
+Setter `final public void setBacklog(int backlog)`
+
+**What it does:** Changes the backlog size (needs a restart).
 
 ```java
 final public void setBacklog(int backlog) {
@@ -241,11 +289,15 @@ final public void setBacklog(int backlog) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.backlog = backlog;
 
 ## 13. run()
 
-The code of the listener thread: accept clients again and again.
+final  (thread body) `final public void run()`
+
+**What it does:** The code of the listener thread: accept clients again and again.
 
 ```java
 final public void run() {
@@ -288,6 +340,8 @@ final public void run() {
 }
 ```
 
+**How it works, step by step**
+
 1. Calls the hook serverStarted().
 2. Loop while readyToStop is false:
 3. `serverSocket.accept()` waits for a client. If 0.5 s pass with no client, it throws InterruptedIOException; the catch does nothing and the loop goes round again (so it can check readyToStop).
@@ -298,20 +352,26 @@ final public void run() {
 
 ## 14. clientConnected()
 
-A new client connected. Empty here.
+Hook `protected void clientConnected(ConnectionToClient client)`
+
+**What it does:** A new client connected. Empty here.
 
 ```java
 protected void clientConnected(ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
-EchoServer overrides it to set "guest" and "lobby".
+**Why it matters:** EchoServer overrides it to set "guest" and "lobby".
 
 ## 15. clientDisconnected()
 
-A client was closed by the server. Empty here.
+Hook (synchronized) `synchronized protected void clientDisconnected(`
+
+**What it does:** A client was closed by the server. Empty here.
 
 ```java
 synchronized protected void clientDisconnected(
@@ -319,13 +379,17 @@ synchronized protected void clientDisconnected(
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
-Called from ConnectionToClient.close(). EchoServer prints a log.
+**Why it matters:** Called from ConnectionToClient.close(). EchoServer prints a log.
 
 ## 16. clientException()
 
-A client thread had an error. Empty here.
+Hook (synchronized) `synchronized protected void clientException(`
+
+**What it does:** A client thread had an error. Empty here.
 
 ```java
 synchronized protected void clientException(
@@ -333,72 +397,96 @@ synchronized protected void clientException(
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
-This is what normally happens when a client disconnects: its readObject() fails. EchoServer prints "removed from session".
+**Why it matters:** This is what normally happens when a client disconnects: its readObject() fails. EchoServer prints "removed from session".
 
 ## 17. listeningException()
 
-The listener stopped because of an error. Empty.
+Hook `protected void listeningException(Throwable exception)`
+
+**What it does:** The listener stopped because of an error. Empty.
 
 ```java
 protected void listeningException(Throwable exception) {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
 ## 18. serverStarted()
 
-The server started listening. Empty.
+Hook `protected void serverStarted()`
+
+**What it does:** The server started listening. Empty.
 
 ```java
 protected void serverStarted() {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
-EchoServer prints the port.
+**Why it matters:** EchoServer prints the port.
 
 ## 19. serverStopped()
 
-The server stopped listening. Empty.
+Hook `protected void serverStopped()`
+
+**What it does:** The server stopped listening. Empty.
 
 ```java
 protected void serverStopped() {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
-EchoServer prints a message.
+**Why it matters:** EchoServer prints a message.
 
 ## 20. serverClosed()
 
-The server was closed. Empty.
+Hook `protected void serverClosed()`
+
+**What it does:** The server was closed. Empty.
 
 ```java
 protected void serverClosed() {
 }
 ```
 
+**How it works, step by step**
+
 1. Empty body.
 
 ## 21. handleMessageFromClient()
 
-What to do with each message from a client. EchoServer MUST write it.
+Abstract method `protected abstract void handleMessageFromClient(`
+
+**What it does:** What to do with each message from a client. EchoServer MUST write it.
 
 ```java
 protected abstract void handleMessageFromClient(
         Object msg, ConnectionToClient client);
 ```
 
+**How it works, step by step**
+
 1. No body.
 
 ## 22. receiveMessageFromClient()
 
-The door that every client message goes through.
+final synchronized  (package-private) `final synchronized void receiveMessageFromClient(`
+
+**What it does:** The door that every client message goes through.
 
 ```java
 final synchronized void receiveMessageFromClient(
@@ -407,6 +495,8 @@ final synchronized void receiveMessageFromClient(
 }
 ```
 
+**How it works, step by step**
+
 1. Just calls handleMessageFromClient(msg, client).
 
-synchronized: if two clients send at the same time, their messages are handled one after the other, never at the same time. So EchoServer code is thread-safe without its own locks.
+**Why it matters:** synchronized: if two clients send at the same time, their messages are handled one after the other, never at the same time. So EchoServer code is thread-safe without its own locks.
