@@ -1,0 +1,72 @@
+A contract that says what a user interface must be able to do. Any class that "implements ChatIF" can be used as the screen for ChatClient.
+
+ChatClient keeps a field `ChatIF clientUI`. It never knows if the screen is the text console or the Swing window. This is loose coupling and polymorphism.
+
+Implemented by ClientConsole and GUIConsole. Called by ChatClient.
+
+## Method index
+
+- [`public abstract void display(String message);`](#1-display)
+- [`default void displayFileList(List<String> files)`](#2-displayfilelist)
+- [`default void fileDownloaded(String fileName, String savedPath)`](#3-filedownloaded)
+- [`default void connectionChanged(boolean connected)`](#4-connectionchanged)
+
+## 1. display()
+
+Show one line of text to the user. Every UI must write this method.
+
+```java
+public abstract void display(String message);
+```
+
+1. It has no body here (abstract).
+2. ClientConsole prints it with System.out.println.
+3. GUIConsole adds it to the chat text area.
+
+This is the original OCSF method. Every message from the server ends up here.
+
+## 2. displayFileList()
+
+Show the list of files that are on the server.
+
+```java
+default void displayFileList(List<String> files) {
+    display("Files on server (" + files.size() + "):");
+    for (String f : files) {
+        display("  " + f);
+    }
+}
+```
+
+1. Has a body (default method, Java 8+).
+2. Calls display() once for the title "Files on server (N):".
+3. Then a for loop calls display() once for each file name.
+
+ClientConsole does not write this method, so it uses this version. GUIConsole overrides it to fill its JList instead.
+
+## 3. fileDownloaded()
+
+Tell the user that a downloaded file was saved.
+
+```java
+default void fileDownloaded(String fileName, String savedPath) {
+    display("Downloaded " + fileName + " to " + savedPath);
+}
+```
+
+1. Calls display("Downloaded <name> to <path>").
+
+Called by ChatClient.saveDownload after the file is written.
+
+## 4. connectionChanged()
+
+Tell the UI that the connection opened (true) or closed (false).
+
+```java
+default void connectionChanged(boolean connected) {
+}
+```
+
+1. The default body is empty: the text console does not need it.
+
+GUIConsole overrides it to turn buttons on/off and clear the file list.
