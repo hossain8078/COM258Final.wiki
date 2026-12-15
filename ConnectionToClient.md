@@ -1,8 +1,10 @@
-One object per connected client, living on the server. Each one is a thread that reads that one client's messages. It also owns that client's socket, so it is the only way to send to that client.
+`class  |  extends Thread  |  OCSF framework`
 
-It stores information about its client in a HashMap (our server saves "userName" and "room" there). When the client leaves, the thread ends and it disappears from the ThreadGroup.
+**What it is:** One object per connected client, living on the server. Each one is a thread that reads that one client's messages. It also owns that client's socket, so it is the only way to send to that client.
 
-Created by AbstractServer.run(). Used by EchoServer to send to clients and read their info.
+**Its job:** It stores information about its client in a HashMap (our server saves "userName" and "room" there). When the client leaves, the thread ends and it disappears from the ThreadGroup.
+
+**Who uses it:** Created by AbstractServer.run(). Used by EchoServer to send to clients and read their info.
 
 | Field | Meaning |
 | --- | --- |
@@ -27,7 +29,9 @@ Created by AbstractServer.run(). Used by EchoServer to send to clients and read 
 
 ## 1. ConnectionToClient()
 
-Set up the connection to one new client and start its thread.
+Constructor (package-private) `ConnectionToClient(ThreadGroup group, Socket clientSocket,`
+
+**What it does:** Set up the connection to one new client and start its thread.
 
 ```java
 ConnectionToClient(ThreadGroup group, Socket clientSocket,
@@ -55,6 +59,8 @@ ConnectionToClient(ThreadGroup group, Socket clientSocket,
 }
 ```
 
+**How it works, step by step**
+
 1. `super(group, (Runnable) null)` makes this Thread a member of the server's ThreadGroup.
 2. Saves the socket and the server.
 3. Creates the ObjectInputStream first, then the ObjectOutputStream (opposite of the client, see AbstractClient.openConnection).
@@ -63,7 +69,9 @@ ConnectionToClient(ThreadGroup group, Socket clientSocket,
 
 ## 2. sendToClient()
 
-Sends one object to this client.
+final synchronized `final synchronized public void sendToClient(Object msg) throws IOException`
+
+**What it does:** Sends one object to this client.
 
 ```java
 final synchronized public void sendToClient(Object msg) throws IOException {
@@ -80,14 +88,18 @@ final synchronized public void sendToClient(Object msg) throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. If the socket or output is null, throw SocketException.
 2. `output.reset()`, `output.writeObject(msg)`, `output.flush()`.
 
-synchronized because several server threads may send to the same client at the same time (for example a broadcast caused by client B while client A gets a download). reset() for the same reasons as sendToServer.
+**Why it matters:** synchronized because several server threads may send to the same client at the same time (for example a broadcast caused by client B while client A gets a download). reset() for the same reasons as sendToServer.
 
 ## 3. close()
 
-The server closes this client.
+final `final public void close() throws IOException`
+
+**What it does:** The server closes this client.
 
 ```java
 final public void close() throws IOException {
@@ -101,15 +113,19 @@ final public void close() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. readyToStop = true so run() does not report an error.
 2. closeAll().
 3. finally: call server.clientDisconnected(this).
 
-Used by AbstractServer.close().
+**Why it matters:** Used by AbstractServer.close().
 
 ## 4. getInetAddress()
 
-Returns the client's IP address.
+final `final public InetAddress getInetAddress()`
+
+**What it does:** Returns the client's IP address.
 
 ```java
 final public InetAddress getInetAddress() {
@@ -117,11 +133,15 @@ final public InetAddress getInetAddress() {
 }
 ```
 
+**How it works, step by step**
+
 1. Returns null if the socket is already closed, else clientSocket.getInetAddress().
 
 ## 5. toString()
 
-Text that describes the client, for logs.
+Override `public String toString()`
+
+**What it does:** Text that describes the client, for logs.
 
 ```java
 public String toString() {
@@ -131,14 +151,18 @@ public String toString() {
 }
 ```
 
+**How it works, step by step**
+
 1. Returns "hostname (ip address)", e.g. "localhost (127.0.0.1)".
 2. Returns null if the socket is closed.
 
-This is what you see in "Message received: ... from localhost (127.0.0.1)".
+**Why it matters:** This is what you see in "Message received: ... from localhost (127.0.0.1)".
 
 ## 6. setInfo()
 
-Save a piece of information about this client.
+Public `public void setInfo(String infoType, Object info)`
+
+**What it does:** Save a piece of information about this client.
 
 ```java
 public void setInfo(String infoType, Object info) {
@@ -146,13 +170,17 @@ public void setInfo(String infoType, Object info) {
 }
 ```
 
+**How it works, step by step**
+
 1. `savedInfo.put(infoType, info)`.
 
-EchoServer: setInfo("userName", name) and setInfo("room", room).
+**Why it matters:** EchoServer: setInfo("userName", name) and setInfo("room", room).
 
 ## 7. getInfo()
 
-Read a piece of information saved with setInfo.
+Public `public Object getInfo(String infoType)`
+
+**What it does:** Read a piece of information saved with setInfo.
 
 ```java
 public Object getInfo(String infoType) {
@@ -160,11 +188,15 @@ public Object getInfo(String infoType) {
 }
 ```
 
+**How it works, step by step**
+
 1. `return savedInfo.get(infoType);` (null if not saved).
 
 ## 8. run()
 
-The code of this client's thread: read its messages for the whole session.
+final  (thread body) `final public void run()`
+
+**What it does:** The code of this client's thread: read its messages for the whole session.
 
 ```java
 final public void run() {
@@ -195,6 +227,8 @@ final public void run() {
 }
 ```
 
+**How it works, step by step**
+
 1. Calls server.clientConnected(this) first.
 2. Loop while readyToStop is false:
 3. `msg = input.readObject();` waits for the next object from this client.
@@ -204,7 +238,9 @@ final public void run() {
 
 ## 9. closeAll()
 
-Closes the socket and both streams.
+private `private void closeAll() throws IOException`
+
+**What it does:** Closes the socket and both streams.
 
 ```java
 private void closeAll() throws IOException {
@@ -235,12 +271,16 @@ private void closeAll() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. Close socket, output, input if not null.
 2. finally: set all to null.
 
 ## 10. finalizing()
 
-Old clean-up method.
+protected `protected void finalizing()`
+
+**What it does:** Old clean-up method.
 
 ```java
 protected void finalizing() {
@@ -251,6 +291,8 @@ protected void finalizing() {
 }
 ```
 
+**How it works, step by step**
+
 1. Calls closeAll() and ignores errors.
 
-Note: it is named finalizing, not finalize, so Java never calls it. It is not used.
+**Why it matters:** Note: it is named finalizing, not finalize, so Java never calls it. It is not used.
