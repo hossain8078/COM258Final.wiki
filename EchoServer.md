@@ -1,8 +1,10 @@
-Our server logic and the server program (it has main). It decides what to do with every message from every client.
+`class  |  extends AbstractServer`
 
-Keeps each client's name and room with setInfo on its ConnectionToClient. Sends chat to the right people (room, one user, or everybody). Saves uploads in the "uploads" folder and sends files back.
+**What it is:** Our server logic and the server program (it has main). It decides what to do with every message from every client.
 
-Started with `java EchoServer [port]`. Its handleMessageFromClient is called by ConnectionToClient threads (through receiveMessageFromClient).
+**Its job:** Keeps each client's name and room with setInfo on its ConnectionToClient. Sends chat to the right people (room, one user, or everybody). Saves uploads in the "uploads" folder and sends files back.
+
+**Who uses it:** Started with `java EchoServer [port]`. Its handleMessageFromClient is called by ConnectionToClient threads (through receiveMessageFromClient).
 
 | Field | Meaning |
 | --- | --- |
@@ -34,7 +36,9 @@ Started with `java EchoServer [port]`. Its handleMessageFromClient is called by 
 
 ## 1. EchoServer()
 
-Prepares the server and starts listening.
+Constructor `public EchoServer(int port)`
+
+**What it does:** Prepares the server and starts listening.
 
 ```java
 public EchoServer(int port) {
@@ -56,6 +60,8 @@ public EchoServer(int port) {
 }
 ```
 
+**How it works, step by step**
+
 1. `super(port)`: AbstractServer constructor.
 2. Creates the File for "uploads". If it does not exist, mkdirs() creates it; if that fails, print an error.
 3. Prints where files will be stored.
@@ -63,7 +69,9 @@ public EchoServer(int port) {
 
 ## 2. handleMessageFromClient()
 
-Handles EVERY message from any client.
+Override `public void handleMessageFromClient(Object msg, ConnectionToClient client)`
+
+**What it does:** Handles EVERY message from any client.
 
 ```java
 public void handleMessageFromClient(Object msg, ConnectionToClient client) {
@@ -80,15 +88,19 @@ public void handleMessageFromClient(Object msg, ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. Prints "Message received: <msg> from <client>".
 2. If msg is an Envelope: call handleEnvelopeCommand(env, client).
 3. Else (a String): read this client's userName and send "userName: msg" with sendToAllClientsInRoom.
 
-This is the abstract method from AbstractServer that we must write.
+**Why it matters:** This is the abstract method from AbstractServer that we must write.
 
 ## 3. handleEnvelopeCommand()
 
-The big if / else if that handles each command.
+Public `public void handleEnvelopeCommand(Envelope env, ConnectionToClient client)`
+
+**What it does:** The big if / else if that handles each command.
 
 ```java
 public void handleEnvelopeCommand(Envelope env, ConnectionToClient client) {
@@ -137,6 +149,8 @@ public void handleEnvelopeCommand(Envelope env, ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. Read the command; if null, stop.
 2. login: clean the name (empty -> "guest"), setInfo userName and room = "lobby", sendToAllClients("<name> has just joined.").
 3. join: setInfo("room", arg1), reply "You are now in <room>" to the sender.
@@ -149,7 +163,9 @@ public void handleEnvelopeCommand(Envelope env, ConnectionToClient client) {
 
 ## 4. handleUpload()
 
-Saves an uploaded file in the uploads folder.
+private `private void handleUpload(Envelope env, ConnectionToClient client)`
+
+**What it does:** Saves an uploaded file in the uploads folder.
 
 ```java
 private void handleUpload(Envelope env, ConnectionToClient client) {
@@ -188,6 +204,8 @@ private void handleUpload(Envelope env, ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. safeFileName(arg1). If null: reply "Upload failed: invalid file name".
 2. If arg2 is not a byte[]: reply "no file data received".
 3. If data.length > 50 MB: reply "larger than 50 MB".
@@ -197,11 +215,13 @@ private void handleUpload(Envelope env, ConnectionToClient client) {
 7. sendToAllClients("<user> uploaded <name>").
 8. sendToAllClients(new Envelope("#ftplist", null, getUploadedFiles())) so every file list refreshes.
 
-The checks never trust the client: name cleaned, type checked, size checked again.
+**Why it matters:** The checks never trust the client: name cleaned, type checked, size checked again.
 
 ## 5. handleDownload()
 
-Sends a file from the uploads folder to the client who asked.
+private `private void handleDownload(Envelope env, ConnectionToClient client)`
+
+**What it does:** Sends a file from the uploads folder to the client who asked.
 
 ```java
 private void handleDownload(Envelope env, ConnectionToClient client) {
@@ -223,6 +243,8 @@ private void handleDownload(Envelope env, ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. safeFileName(arg1), then File in uploadDir.
 2. If the name is bad or the file does not exist: reply "Download failed: <name> is not on the server".
 3. `Files.readAllBytes()` reads the file into a byte[].
@@ -231,7 +253,9 @@ private void handleDownload(Envelope env, ConnectionToClient client) {
 
 ## 6. getUploadedFiles()
 
-Returns the names of the files in uploads, sorted.
+Public `public ArrayList<String> getUploadedFiles()`
+
+**What it does:** Returns the names of the files in uploads, sorted.
 
 ```java
 public ArrayList<String> getUploadedFiles() {
@@ -249,17 +273,21 @@ public ArrayList<String> getUploadedFiles() {
 }
 ```
 
+**How it works, step by step**
+
 1. New empty ArrayList.
 2. uploadDir.listFiles() gives the folder content (null if the folder is missing).
 3. Add the name of each item that is a file (skip folders).
 4. Sort A to Z, ignoring upper/lower case.
 5. Return the list.
 
-ArrayList is Serializable, so it can travel in arg2.
+**Why it matters:** ArrayList is Serializable, so it can travel in arg2.
 
 ## 7. safeFileName()
 
-Makes a file name safe (path traversal protection).
+static `public static String safeFileName(String name)`
+
+**What it does:** Makes a file name safe (path traversal protection).
 
 ```java
 public static String safeFileName(String name) {
@@ -277,6 +305,8 @@ public static String safeFileName(String name) {
 }
 ```
 
+**How it works, step by step**
+
 1. If name is null, return null.
 2. Trim spaces.
 3. Find the last "/" or "\" and keep only what comes after it. "../../secret.txt" becomes "secret.txt".
@@ -284,11 +314,13 @@ public static String safeFileName(String name) {
 5. If the result is empty, "." or "..", return null.
 6. Else return the clean name.
 
-static so ChatClient can use it too, without an EchoServer object.
+**Why it matters:** static so ChatClient can use it too, without an EchoServer object.
 
 ## 8. formatSize()
 
-Turns a number of bytes into nice text.
+static `public static String formatSize(long bytes)`
+
+**What it does:** Turns a number of bytes into nice text.
 
 ```java
 public static String formatSize(long bytes) {
@@ -301,15 +333,19 @@ public static String formatSize(long bytes) {
 }
 ```
 
+**How it works, step by step**
+
 1. Less than 1024: "123 B".
 2. Less than 1 MB: "12.3 KB" (divide by 1024, 1 decimal).
 3. Else: "1.2 MB".
 
-Used in "Upload complete" and by the GUI to show the chosen file size.
+**Why it matters:** Used in "Upload complete" and by the GUI to show the chosen file size.
 
 ## 9. sendDirectlyToClient()
 
-Sends one object to one client.
+Public `public void sendDirectlyToClient(Object message, ConnectionToClient client)`
+
+**What it does:** Sends one object to one client.
 
 ```java
 public void sendDirectlyToClient(Object message, ConnectionToClient client) {
@@ -321,12 +357,16 @@ public void sendDirectlyToClient(Object message, ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. client.sendToClient(message).
 2. On error, print the stack trace (does not crash the server).
 
 ## 10. getUsers()
 
-Returns the names of all users online.
+Public `public ArrayList<String> getUsers()`
+
+**What it does:** Returns the names of all users online.
 
 ```java
 public ArrayList<String> getUsers() {
@@ -347,15 +387,19 @@ public ArrayList<String> getUsers() {
 }
 ```
 
+**How it works, step by step**
+
 1. Gets all client threads with getClientConnections().
 2. For each, getInfo("userName"); if not null, add it to the list.
 3. Return the list.
 
-Used by "who".
+**Why it matters:** Used by "who".
 
 ## 11. sendToAClient()
 
-Sends a message to the client(s) with a given user name.
+Public `public void sendToAClient(Object msg, String user)`
+
+**What it does:** Sends a message to the client(s) with a given user name.
 
 ```java
 public void sendToAClient(Object msg, String user) {
@@ -375,15 +419,19 @@ public void sendToAClient(Object msg, String user) {
 }
 ```
 
+**How it works, step by step**
+
 1. Loop over all clients.
 2. If their userName equals the target name, sendToClient(msg).
 3. Errors for one client are printed and the loop continues.
 
-Used by "pm". If two users have the same name, both get it.
+**Why it matters:** Used by "pm". If two users have the same name, both get it.
 
 ## 12. sendToAllClientsInRoom()
 
-Sends a message to everybody in the same room as the sender.
+Public `public void sendToAllClientsInRoom(Object msg, ConnectionToClient client)`
+
+**What it does:** Sends a message to everybody in the same room as the sender.
 
 ```java
 public void sendToAllClientsInRoom(Object msg, ConnectionToClient client) {
@@ -404,15 +452,19 @@ public void sendToAllClientsInRoom(Object msg, ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. Read the sender's room.
 2. Loop over all clients.
 3. If their room is the same, sendToClient(msg). The sender is included, so they see their own message.
 
-This is how rooms work for normal chat.
+**Why it matters:** This is how rooms work for normal chat.
 
 ## 13. serverStarted()
 
-Server started listening.
+Hook override `protected void serverStarted()`
+
+**What it does:** Server started listening.
 
 ```java
 protected void serverStarted() {
@@ -420,11 +472,15 @@ protected void serverStarted() {
 }
 ```
 
+**How it works, step by step**
+
 1. Prints "Server listening for connections on port 5555".
 
 ## 14. serverStopped()
 
-Server stopped listening.
+Hook override `protected void serverStopped()`
+
+**What it does:** Server stopped listening.
 
 ```java
 protected void serverStopped() {
@@ -432,11 +488,15 @@ protected void serverStopped() {
 }
 ```
 
+**How it works, step by step**
+
 1. Prints "Server has stopped listening for connections."
 
 ## 15. main()
 
-Starts the server program.
+static `public static void main(String[] args)`
+
+**What it does:** Starts the server program.
 
 ```java
 public static void main(String[] args) {
@@ -453,13 +513,17 @@ public static void main(String[] args) {
 }
 ```
 
+**How it works, step by step**
+
 1. port = 5555.
 2. Try to read args[0] as the port. If there is no argument or it is not a number, the catch keeps 5555.
 3. `new EchoServer(port)`. The constructor starts listening; the listener thread keeps the program alive.
 
 ## 16. clientConnected()
 
-A new client connected.
+Hook override `protected void clientConnected(ConnectionToClient client)`
+
+**What it does:** A new client connected.
 
 ```java
 protected void clientConnected(ConnectionToClient client) {
@@ -472,14 +536,18 @@ protected void clientConnected(ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. setInfo("userName", "guest") and setInfo("room", "lobby") as defaults.
 2. Prints "<Client Connected: ...>".
 
-Defaults mean a client is never in a null room, even before login arrives.
+**Why it matters:** Defaults mean a client is never in a null room, even before login arrives.
 
 ## 17. clientDisconnected()
 
-The server closed a client.
+Hook override `protected void clientDisconnected(ConnectionToClient client)`
+
+**What it does:** The server closed a client.
 
 ```java
 protected void clientDisconnected(ConnectionToClient client) {
@@ -489,11 +557,15 @@ protected void clientDisconnected(ConnectionToClient client) {
 }
 ```
 
+**How it works, step by step**
+
 1. Prints "<Client disconnected: ...>".
 
 ## 18. clientException()
 
-A client's connection broke (the normal way a client leaves).
+Hook override (synchronized) `synchronized protected void clientException(`
+
+**What it does:** A client's connection broke (the normal way a client leaves).
 
 ```java
 synchronized protected void clientException(
@@ -502,5 +574,7 @@ synchronized protected void clientException(
     System.out.println("<Client disconnected:" + client + " was removed from session>");
 }
 ```
+
+**How it works, step by step**
 
 1. Prints "<Client disconnected: ... was removed from session>".
