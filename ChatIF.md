@@ -10,8 +10,9 @@
 
 - [`public abstract void display(String message);`](#1-display)
 - [`default void displayFileList(List<String> files)`](#2-displayfilelist)
-- [`default void fileDownloaded(String fileName, String savedPath)`](#3-filedownloaded)
-- [`default void connectionChanged(boolean connected)`](#4-connectionchanged)
+- [`default void displayUserList(List<String> users)`](#3-displayuserlist)
+- [`default void fileDownloaded(String fileName, String savedPath)`](#4-filedownloaded)
+- [`default void connectionChanged(boolean connected)`](#5-connectionchanged)
 
 ## 1. display()
 
@@ -52,9 +53,32 @@ default void displayFileList(List<String> files) {
 2. Calls display() once for the title "Files on server (N):".
 3. Then a for loop calls display() once for each file name.
 
-**Why it matters:** ClientConsole does not write this method, so it uses this version. GUIConsole overrides it to fill its JList instead.
+**Why it matters:** ClientConsole does not write this method, so it uses this version. GUIConsole overrides it to fill its Server Files drop-down instead.
 
-## 3. fileDownloaded()
+## 3. displayUserList()
+
+Default method `default void displayUserList(List<String> users)`
+
+**What it does:** Show the list of users who are online (the reply to who).
+
+```java
+default void displayUserList(List<String> users) {
+    display("Users online (" + users.size() + "):");
+    for (String u : users) {
+        display("  " + u);
+    }
+}
+```
+
+**How it works, step by step**
+
+1. Has a body (default method), so ClientConsole gets it for free.
+2. Calls display() for the title "Users online (N):".
+3. Then calls display() once for each user name.
+
+**Why it matters:** GUIConsole overrides it to also fill the drop-down next to the User List button, so PM can use it.
+
+## 4. fileDownloaded()
 
 Default method `default void fileDownloaded(String fileName, String savedPath)`
 
@@ -72,7 +96,7 @@ default void fileDownloaded(String fileName, String savedPath) {
 
 **Why it matters:** Called by ChatClient.saveDownload after the file is written.
 
-## 4. connectionChanged()
+## 5. connectionChanged()
 
 Default method `default void connectionChanged(boolean connected)`
 
@@ -87,4 +111,4 @@ default void connectionChanged(boolean connected) {
 
 1. The default body is empty: the text console does not need it.
 
-**Why it matters:** GUIConsole overrides it to turn buttons on/off and clear the file list.
+**Why it matters:** GUIConsole overrides it to turn buttons on/off and clear the user and file drop-downs.
