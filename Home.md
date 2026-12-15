@@ -1,14 +1,10 @@
-# COM258Final · Java chat and file transfer
+# COM258Final – Java chat and file transfer
 
-Start with **ChatClient** to follow a user action or **EchoServer** to see how the server responds.
+I use this page to trace how a request moves between the client and the server. For example, when I select a file to download, I start with `ChatClient` and check how `EchoServer` handles the request.
 
-[Open the interactive guide (owner access)](https://com258-guide-8078.alamgircanb.chatgpt.site) · [View the HTML source](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html)
+## Classes and interface
 
-Anyone with repository access can download the raw HTML file from GitHub and open it in a browser. Search for `upload` to find the file transfer methods. Each entry includes Java code and a step-by-step explanation.
-
-## Class and interface index
-
-The links jump to the corresponding sections in the HTML source.
+Click a name below or in the sidebar to see its section in the HTML source. To read the formatted guide, download the [HTML file](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html) and open it in your browser.
 
 | Type | Responsibility | Entries |
 | --- | --- | ---: |
@@ -22,13 +18,13 @@ The links jump to the corresponding sections in the HTML source.
 | [ClientConsole](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L900) | Reads terminal input and displays responses. | 5 |
 | [GUIConsole](https://github.com/hossain8078/COM258Final/blob/main/Every%20class%20and%20method%20explained.html#L959) | Provides the graphical chat and file controls. | 19 |
 
-## Follow a file download
+## How the download works
 
-1. **Request the list.** `ChatClient.requestFileList()` sends an `Envelope` with the command `#ftplist`.
-2. **Display the choices.** `handleEnvelopeFromServer()` passes the returned names to `displayFileList()`.
-3. **Request one file.** `requestFile(fileName)` sends `#ftpget` with the selected name.
-4. **Save the reply.** `saveDownload()` checks the filename and byte array, writes the file under `downloads`, then tells the interface where it was saved.
+1. `ChatClient.requestFileList()` sends the server an `Envelope` with the command `#ftplist`.
+2. When the server replies, `handleEnvelopeFromServer()` passes the file names to `displayFileList()`.
+3. Once I select a file, `requestFile(fileName)` sends `#ftpget` with the file name.
+4. `saveDownload()` checks the file name and byte array, saves the file in the `downloads` folder and displays the location.
 
-## Try tracing an upload
+## Upload limit
 
-What happens if you select a file larger than 50 MB? Find `ChatClient.uploadFile()` and compare the size check with the call to `Files.readAllBytes()`. The client rejects an oversized file before loading it into memory.
+If I select a file larger than 50 MB, `ChatClient.uploadFile()` rejects it before calling `Files.readAllBytes()`. This keeps the client from loading the entire file into memory.
