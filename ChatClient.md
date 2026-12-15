@@ -1,8 +1,10 @@
-Our client logic. It sits in the middle: the UI talks to it, and it talks to the server.
+`class  |  extends AbstractClient`
 
-Going out: it turns what the user typed into a String (chat) or an Envelope (command) and sends it. Coming in: it reads what the server sent and tells the UI what to show. It also reads files for upload and saves files from downloads.
+**What it is:** Our client logic. It sits in the middle: the UI talks to it, and it talks to the server.
 
-Created by GUIConsole.connectToServer and ClientConsole. Its handleMessageFromServer is called by the reader thread in AbstractClient.
+**Its job:** Going out: it turns what the user typed into a String (chat) or an Envelope (command) and sends it. Coming in: it reads what the server sent and tells the UI what to show. It also reads files for upload and saves files from downloads.
+
+**Who uses it:** Created by GUIConsole.connectToServer and ClientConsole. Its handleMessageFromServer is called by the reader thread in AbstractClient.
 
 | Field | Meaning |
 | --- | --- |
@@ -33,7 +35,9 @@ Created by GUIConsole.connectToServer and ClientConsole. Its handleMessageFromSe
 
 ## 1. getUserName()
 
-Returns the user name.
+Getter `public String getUserName()`
+
+**What it does:** Returns the user name.
 
 ```java
 public String getUserName() {
@@ -41,11 +45,15 @@ public String getUserName() {
 }
 ```
 
+**How it works, step by step**
+
 1. return userName;
 
 ## 2. setUserName()
 
-Changes the user name.
+Setter `public void setUserName(String userName)`
+
+**What it does:** Changes the user name.
 
 ```java
 public void setUserName(String userName) {
@@ -53,11 +61,15 @@ public void setUserName(String userName) {
 }
 ```
 
+**How it works, step by step**
+
 1. this.userName = userName;
 
 ## 3. ChatClient()
 
-Creates the client and connects, without login.
+Constructor `public ChatClient(String host, int port, ChatIF clientUI)`
+
+**What it does:** Creates the client and connects, without login.
 
 ```java
 public ChatClient(String host, int port, ChatIF clientUI)
@@ -68,15 +80,19 @@ public ChatClient(String host, int port, ChatIF clientUI)
 }
 ```
 
+**How it works, step by step**
+
 1. `super(host, port)` runs the AbstractClient constructor.
 2. Saves the UI.
 3. openConnection() connects and starts the reader thread.
 
-Not used by our GUI, kept from the original code.
+**Why it matters:** Not used by our GUI, kept from the original code.
 
 ## 4. ChatClient()
 
-Creates the client, connects and logs in. This is the one we use.
+Constructor `public ChatClient(String host, int port, ChatIF clientUI, String userName)`
+
+**What it does:** Creates the client, connects and logs in. This is the one we use.
 
 ```java
 public ChatClient(String host, int port, ChatIF clientUI, String userName)
@@ -89,16 +105,20 @@ public ChatClient(String host, int port, ChatIF clientUI, String userName)
 }
 ```
 
+**How it works, step by step**
+
 1. `super(host, port)`.
 2. Saves the UI and the user name.
 3. openConnection(): socket + streams + reader thread.
 4. login(): sends the user name to the server.
 
-If the server is not running, openConnection throws IOException and the GUI shows "Could not connect".
+**Why it matters:** If the server is not running, openConnection throws IOException and the GUI shows "Could not connect".
 
 ## 5. login()
 
-Tells the server who we are.
+private `private void login() throws IOException`
+
+**What it does:** Tells the server who we are.
 
 ```java
 private void login() throws IOException {
@@ -108,13 +128,17 @@ private void login() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. Prints the user name on the console.
 2. Builds `new Envelope("login", userName, "")`.
 3. sendToServer(env).
 
 ## 6. handleMessageFromServer()
 
-Called by the reader thread for EVERY object from the server.
+Override `public void handleMessageFromServer(Object msg)`
+
+**What it does:** Called by the reader thread for EVERY object from the server.
 
 ```java
 public void handleMessageFromServer(Object msg) {
@@ -127,14 +151,18 @@ public void handleMessageFromServer(Object msg) {
 }
 ```
 
+**How it works, step by step**
+
 1. If the object is an Envelope: call handleEnvelopeFromServer.
 2. Otherwise it is text: `clientUI.display(msg.toString())`.
 
-This is the abstract method from AbstractClient that we must write.
+**Why it matters:** This is the abstract method from AbstractClient that we must write.
 
 ## 7. handleEnvelopeFromServer()
 
-Handles command replies from the server.
+Public `public void handleEnvelopeFromServer(Envelope env)`
+
+**What it does:** Handles command replies from the server.
 
 ```java
 public void handleEnvelopeFromServer(Envelope env) {
@@ -165,16 +193,20 @@ public void handleEnvelopeFromServer(Envelope env) {
 }
 ```
 
+**How it works, step by step**
+
 1. Reads the command. If null, stop.
 2. "who": arg2 is an ArrayList of names. Display "Users online (N):" and each name.
 3. "#ftplist": arg2 is a List of file names. Call clientUI.displayFileList(files).
 4. "#ftpget": arg1 is the file name, arg2 is the byte[]. Call saveDownload.
 
-@SuppressWarnings("unchecked") hides the compiler warning for casting Object to a List.
+**Why it matters:** @SuppressWarnings("unchecked") hides the compiler warning for casting Object to a List.
 
 ## 8. uploadFile()
 
-Uploads one file to the server.
+Public `public void uploadFile(File file) throws IOException`
+
+**What it does:** Uploads one file to the server.
 
 ```java
 public void uploadFile(File file) throws IOException {
@@ -191,17 +223,21 @@ public void uploadFile(File file) throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. If the file is null or not a real file: throw FileNotFoundException("Choose a file first.").
 2. If file.length() is more than 50 MB: throw IOException.
 3. `Files.readAllBytes(file.toPath())` reads the whole file into a byte[].
 4. Builds `new Envelope("#ftpUpload", file.getName(), data)`. Only the name, not the full path.
 5. sendToServer(env).
 
-The size check comes BEFORE reading, so a huge file fails fast without using memory.
+**Why it matters:** The size check comes BEFORE reading, so a huge file fails fast without using memory.
 
 ## 9. requestFileList()
 
-Asks the server for the list of uploaded files.
+Public `public void requestFileList() throws IOException`
+
+**What it does:** Asks the server for the list of uploaded files.
 
 ```java
 public void requestFileList() throws IOException {
@@ -209,11 +245,15 @@ public void requestFileList() throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. `sendToServer(new Envelope("#ftplist", null));`
 
 ## 10. requestFile()
 
-Asks the server to send one file.
+Public `public void requestFile(String fileName) throws IOException`
+
+**What it does:** Asks the server to send one file.
 
 ```java
 public void requestFile(String fileName) throws IOException {
@@ -221,11 +261,15 @@ public void requestFile(String fileName) throws IOException {
 }
 ```
 
+**How it works, step by step**
+
 1. `sendToServer(new Envelope("#ftpget", fileName));`
 
 ## 11. saveDownload()
 
-Saves a file that came from the server.
+private `private void saveDownload(String fileName, byte[] data)`
+
+**What it does:** Saves a file that came from the server.
 
 ```java
 private void saveDownload(String fileName, byte[] data) {
@@ -248,6 +292,8 @@ private void saveDownload(String fileName, byte[] data) {
 }
 ```
 
+**How it works, step by step**
+
 1. Cleans the name with `EchoServer.safeFileName(fileName)`.
 2. If the name is bad or there are no bytes: display "Download failed" and stop.
 3. Makes the "downloads" folder (mkdirs does nothing if it exists).
@@ -255,11 +301,13 @@ private void saveDownload(String fileName, byte[] data) {
 5. Calls clientUI.fileDownloaded(name, full path).
 6. If writing fails: display "Download failed: could not save ...".
 
-safeFileName here protects the user's computer from a bad server sending a name like "../../x".
+**Why it matters:** safeFileName here protects the user's computer from a bad server sending a name like "../../x".
 
 ## 12. handleMessageFromClientUI()
 
-Called by the UI with every line the user sends.
+Public `public void handleMessageFromClientUI(String message)`
+
+**What it does:** Called by the UI with every line the user sends.
 
 ```java
 public void handleMessageFromClientUI(String message) {
@@ -282,6 +330,8 @@ public void handleMessageFromClientUI(String message) {
 }
 ```
 
+**How it works, step by step**
+
 1. If the text is null or only spaces, do nothing.
 2. If the first character is "#": it is a command, call handleClientCommand(message.trim()).
 3. Otherwise it is chat: sendToServer(message) as a plain String.
@@ -289,7 +339,9 @@ public void handleMessageFromClientUI(String message) {
 
 ## 13. quit()
 
-Closes the connection and ends the program.
+Public `public void quit()`
+
+**What it does:** Closes the connection and ends the program.
 
 ```java
 public void quit() {
@@ -301,14 +353,18 @@ public void quit() {
 }
 ```
 
+**How it works, step by step**
+
 1. closeConnection() (errors ignored).
 2. System.exit(0).
 
-Used by #quit and the GUI Quit button / window close.
+**Why it matters:** Used by #quit and the GUI Quit button / window close.
 
 ## 14. connectionClosed()
 
-Runs after we disconnect on purpose.
+Hook override `public void connectionClosed()`
+
+**What it does:** Runs after we disconnect on purpose.
 
 ```java
 public void connectionClosed() {
@@ -319,14 +375,18 @@ public void connectionClosed() {
 }
 ```
 
+**How it works, step by step**
+
 1. Prints "Connection closed".
 2. clientUI.connectionChanged(false).
 
-Overrides the empty hook in AbstractClient.
+**Why it matters:** Overrides the empty hook in AbstractClient.
 
 ## 15. handleClientCommand()
 
-Decides what each "#" command does.
+Public `public void handleClientCommand(String message)`
+
+**What it does:** Decides what each "#" command does.
 
 ```java
 public void handleClientCommand(String message) {
@@ -446,6 +506,8 @@ public void handleClientCommand(String message) {
 }
 ```
 
+**How it works, step by step**
+
 1. A long if / else if chain on the text:
 2. #quit: display "Shutting Down Client", then quit().
 3. #logoff: display "Disconnecting", closeConnection().
@@ -458,11 +520,13 @@ public void handleClientCommand(String message) {
 10. Otherwise it builds an Envelope: #join <room> -> ("join", room, ""). #pm <user> <text> -> command "pm", arg1 = user, arg2 = rest of the text. #yell <text> -> ("yell", text). #who -> command "who".
 11. If no Envelope was made: display "Unknown command". Else sendToServer(env).
 
-substring(8) cuts off "#setHost" / "#setPort" (8 letters). indexOf("#pm") == 0 means "the text starts with #pm".
+**Why it matters:** substring(8) cuts off "#setHost" / "#setPort" (8 letters). indexOf("#pm") == 0 means "the text starts with #pm".
 
 ## 16. connectionEstablished()
 
-Runs when the reader thread starts.
+Hook override `protected void connectionEstablished()`
+
+**What it does:** Runs when the reader thread starts.
 
 ```java
 protected void connectionEstablished() {
@@ -470,13 +534,17 @@ protected void connectionEstablished() {
 }
 ```
 
+**How it works, step by step**
+
 1. clientUI.connectionChanged(true).
 
-So the GUI enables its buttons.
+**Why it matters:** So the GUI enables its buttons.
 
 ## 17. connectionException()
 
-Runs when the server connection is lost unexpectedly.
+Hook override `protected void connectionException(Exception exception)`
+
+**What it does:** Runs when the server connection is lost unexpectedly.
 
 ```java
 protected void connectionException(Exception exception) {
@@ -485,6 +553,8 @@ protected void connectionException(Exception exception) {
     clientUI.connectionChanged(false);
 }
 ```
+
+**How it works, step by step**
 
 1. Prints a message on the console.
 2. display("The connection to the server has been lost.").
